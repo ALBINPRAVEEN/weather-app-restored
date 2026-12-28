@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm test && npm run build",
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/weather", "destination": "/", "permanent": false },
+    { "source": "/weather/", "destination": "/", "permanent": false }
+  ]
+}
