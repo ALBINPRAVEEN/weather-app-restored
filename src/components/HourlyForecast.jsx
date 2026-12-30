@@ -30,6 +30,8 @@ export default function HourlyForecast({ weather, unit }) {
               condition={hour.weather[0]}
               high={hour.temp}
               unit={unit}
+              precipProbability={hour.precipProbability}
+              precipitation={hour.precipitation}
             />
           </SwiperSlide>
         ))}
