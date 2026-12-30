@@ -1002,3 +1002,316 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline-color:var(-
   white-space:nowrap; }
 .view-toggle button.active { background:var(--accent); color:#fff;
   box-shadow:0 2px 10px rgba(20,60,120,.25); }
+
+/* --- Batch 3 --- */
+.cloud-layers { display:flex; flex-direction:column; gap:.7rem; margin:.6rem 0; }
+.cloud-layer-row { display:grid; grid-template-columns:4.2rem 1fr 4.5rem; align-items:center; gap:.8rem; font-size:1.35rem; }
+.model-legend { display:flex; flex-wrap:wrap; gap:1.4rem; font-size:1.35rem; margin-top:.8rem; }
+.model-legend i { display:inline-block; width:14px; height:4px; border-radius:2px; margin-right:.5rem; vertical-align:middle; }
+.model-subtitle { font-size:1.55rem; margin:1.6rem 0 .6rem; }
+.ensemble-band { fill:var(--accent); opacity:.18; }
+.calc-inputs { display:flex; flex-wrap:wrap; gap:1rem; align-items:flex-end; margin:.6rem 0; }
+.calc-inputs label { display:flex; flex-direction:column; gap:.4rem; font-size:1.3rem; color:var(--muted); }
+.calc-inputs input { padding:.7rem 1rem; border-radius:10px; border:1px solid var(--track);
+  background:transparent; color:inherit; font:inherit; font-size:1.45rem; max-width:17rem; }
+.moon-calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:.4rem; margin-top:.8rem; }
+.moon-calendar span { display:flex; flex-direction:column; align-items:center; padding:.35rem 0;
+  border-radius:10px; font-size:1.7rem; }
+.moon-calendar span.today { background:var(--track); outline:2px solid var(--accent); }
+.moon-calendar small { font-size:1.1rem; color:var(--muted); }
+.trip-places { display:flex; flex-wrap:wrap; gap:.6rem; margin:.6rem 0; }
+
+/* --- Batch 4: customization, palette, kiosk, world clock, print --- */
+.container.amoled { --card-bg: rgba(0,0,0,.92); --card-border: rgba(255,255,255,.14); }
+.container.amoled .col-right { background:#000; }
+.container.amoled .col-left { background:#000; }
+.container.high-contrast { --muted:#2b2b2b; --track:rgba(0,0,0,.35); }
+.container.dark.high-contrast { --muted:#e8ecf4; --track:rgba(255,255,255,.45); }
+.container.high-contrast .forecast-card, .container.high-contrast .h-card,
+.container.high-contrast .activity-card { border:2px solid currentColor; }
+.container.large-text { font-size:115%; }
+.container.colorblind .chart-line { stroke:#0072B2; }
+.container.colorblind .chart-area { fill:rgba(0,114,178,.16); }
+.container.colorblind .chart-bar { fill:rgba(230,159,0,.55); }
+.container.colorblind .ensemble-band { fill:#E69F00; }
+.forecast-card, .h-card, .insight-banner, .nowcast-card, .hourly-chart-card,
+.scrubber-card, .activity-card, .week-day, .compare-card, .settings-panel,
+.radar-card { border-radius:var(--card-radius,20px);
+  background:color-mix(in srgb, var(--card-bg) calc(var(--glass-alpha,.82)*100%), transparent); }
+.greeting-line { font-size:1.6rem; color:var(--muted); margin:1rem 0; text-transform:capitalize; }
+.pull-indicator { position:fixed; top:1rem; left:50%; transform:translateX(-50%); z-index:60;
+  background:var(--accent); color:#fff; padding:.6rem 1.6rem; border-radius:999px;
+  font-size:1.4rem; margin:0; }
+.modal-backdrop { position:fixed; inset:0; z-index:80; background:rgba(10,16,28,.55);
+  display:flex; align-items:flex-start; justify-content:center; padding:8vh 1.6rem 2rem; }
+.modal-card { background:#fff; color:#1a1a1a; border-radius:20px; padding:2.2rem;
+  width:min(560px,100%); max-height:80vh; overflow:auto; box-shadow:0 24px 70px rgba(0,0,0,.35); }
+.dark .modal-card { background:#232b39; color:#fff; }
+.palette-card input { width:100%; padding:1.2rem 1.6rem; font:inherit; font-size:1.7rem;
+  border-radius:12px; border:1px solid var(--track); background:transparent; color:inherit; }
+.palette-list { list-style:none; margin:1.2rem 0 0; padding:0; }
+.palette-list button { width:100%; display:flex; justify-content:space-between; gap:1rem;
+  padding:1rem 1.2rem; border:0; border-radius:10px; background:transparent; color:inherit;
+  font:inherit; font-size:1.55rem; cursor:pointer; text-align:left; }
+.palette-list button.active { background:var(--accent); color:#fff; }
+.palette-list small { opacity:.75; }
+.palette-empty { padding:1rem; color:var(--muted); }
+.shortcuts-table { border-collapse:collapse; margin:1.2rem 0; }
+.shortcuts-table td { padding:.55rem 1.6rem .55rem 0; font-size:1.5rem; }
+.shortcuts-table kbd, .footer kbd { background:var(--track); border-radius:5px; padding:.1rem .6rem; }
+.kiosk { position:fixed; inset:0; z-index:90; background:linear-gradient(160deg,#101a2e,#1d2c47);
+  color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:1rem; text-align:center; padding:3rem; }
+.kiosk-exit { position:absolute; top:2rem; right:2rem; }
+.kiosk-greeting { font-size:2rem; opacity:.85; margin:0; text-transform:capitalize; }
+.kiosk-clock { font-size:clamp(5rem,14vw,12rem); font-weight:600; margin:0; line-height:1;
+  font-family:"Space Grotesk",sans-serif; }
+.kiosk-date { font-size:2.2rem; opacity:.85; margin:0; }
+.kiosk-weather { display:flex; align-items:center; gap:1.6rem; font-size:2rem; }
+.kiosk-weather img { width:90px; }
+.kiosk-temp { font-size:6rem; font-weight:300; }
+.kiosk-hours { display:flex; gap:2.4rem; font-size:1.6rem; opacity:.9; flex-wrap:wrap; justify-content:center; }
+.world-clock-strip { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+.world-clock-card { background:var(--card-bg); border:1px solid var(--card-border);
+  border-radius:var(--card-radius,20px); padding:1.6rem; display:flex; flex-direction:column;
+  gap:.4rem; align-items:flex-start; font:inherit; color:inherit; cursor:pointer; text-align:left; }
+.world-clock-time { font-size:3rem; font-weight:600; }
+.module-list { list-style:none; margin:1rem 0; padding:0; display:flex; flex-direction:column; gap:.4rem; }
+.module-list li { display:flex; justify-content:space-between; align-items:center;
+  padding:.55rem 1rem; border-radius:10px; background:var(--track); font-size:1.45rem; }
+.module-list label { display:flex; gap:.8rem; align-items:center; cursor:pointer; }
+.module-list button { border:0; background:transparent; color:inherit; cursor:pointer;
+  font-size:1.6rem; padding:.2rem .7rem; }
+.preset-row { display:inline-flex; flex-wrap:wrap; gap:.6rem; }
+.slider-row { display:inline-flex; align-items:center; gap:1rem; }
+.slider-row input { accent-color:var(--accent); }
+.import-label { cursor:pointer; }
+@media print {
+  .search-wrapper, .saved-places, .header-controls, .view-toggle, .footer,
+  .settings-panel, .radar-controls, .chart-tabs, .chart-points-nav,
+  .favorite-toggle, .pull-indicator { display:none !important; }
+  .container { display:block; }
+  .col-left { position:static; width:100%; }
+  .col-right { margin:0; width:100%; background:#fff; }
+  .forecast-card, .h-card, .activity-card { break-inside:avoid; box-shadow:none; }
+  body { background:#fff; }
+}
+
+/* ============================================================
+   Responsive UI/UX pass: every device, 320px -> ultrawide.
+   No horizontal page scroll, >=44px touch targets, safe areas,
+   dvh, fluid type, stacked tablet/phone flow, sticky mobile header.
+   ============================================================ */
+html { -webkit-text-size-adjust: 100%; }
+html, body { overflow-x: clip; max-width: 100%; }
+body { -webkit-tap-highlight-color: transparent; }
+.container { min-height: 100dvh; max-width: 100vw; }
+.col-left, .col-right, main, aside, section, article { min-width: 0; }
+.col-left { padding:
+  max(4rem, env(safe-area-inset-top)) max(4rem, env(safe-area-inset-right))
+  max(4rem, env(safe-area-inset-bottom)) max(4rem, env(safe-area-inset-left)); }
+.col-right { padding-bottom: max(4rem, env(safe-area-inset-bottom)); }
+img, svg, canvas, video { max-width: 100%; }
+h1, h2, h3, .city, .day, .description, .heading, .compare-name,
+.place-chip button, .settings-row > span, .week-day-name strong {
+  overflow-wrap: anywhere; }
+.temp { font-size: clamp(6.4rem, 11vw, 10rem); line-height: 1.02; }
+.temp span { font-size: clamp(3.2rem, 5.5vw, 5rem); margin-top: .35em; }
+.day { font-size: clamp(1.9rem, 3.2vw, 3rem); }
+.city { font-size: clamp(1.7rem, 2.4vw, 2rem); }
+.weather-icon { max-height: min(35dvh, 320px); }
+input, select, textarea { font-size: max(16px, 1em); }
+input[type="range"] { min-height: 44px; touch-action: pan-y; }
+button, a, label, input, select { touch-action: manipulation; }
+.compare-strip, .world-clock-strip {
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); }
+.forecast-container, .highlight-container, .activity-grid { min-width: 0; }
+.forecast-container > *, .highlight-container > *, .activity-grid > *,
+.compare-strip > *, .world-clock-strip > *, .week-details > * { min-width: 0; }
+.swiper { max-width: 100%; }
+.swiper-slide { height: auto; }
+.swiper-slide .forecast-card { height: 100%; }
+.search-results { max-height: min(280px, 55dvh); overscroll-behavior: contain; }
+.modal-backdrop { padding: max(4dvh, env(safe-area-inset-top)) 1.2rem
+  max(1.6rem, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+.modal-card { max-height: calc(100dvh - 8dvh - env(safe-area-inset-bottom));
+  overscroll-behavior: contain; }
+.shortcuts-table { display: block; overflow-x: auto; max-width: 100%; }
+.kiosk { height: 100dvh; overflow-y: auto;
+  padding: max(2rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-right))
+    max(2rem, env(safe-area-inset-bottom)) max(2rem, env(safe-area-inset-left)); }
+.kiosk-clock { font-size: clamp(4.6rem, min(14vw, 22dvh), 12rem); }
+.embed-widget { min-height: 100dvh; max-width: 100vw; overflow-x: clip;
+  padding: max(1.6rem, env(safe-area-inset-top)) max(1.6rem, env(safe-area-inset-right))
+    max(1.6rem, env(safe-area-inset-bottom)) max(1.6rem, env(safe-area-inset-left)); }
+.embed-widget > * { max-width: 100%; }
+.embed-widget .temp { font-size: clamp(5rem, 16vw, 6.5rem); }
+.pull-indicator { top: max(1rem, env(safe-area-inset-top)); max-width: 92vw;
+  text-align: center; }
+.chart-tooltip { max-width: min(280px, 86vw); white-space: normal; }
+.settings-panel, .radar-card, .insight-banner, .nowcast-card,
+.hourly-chart-card, .scrubber-card { max-width: 100%; }
+.segmented, .view-toggle, .chart-tabs, .preset-row, .accent-row { flex-wrap: wrap; }
+.segmented { max-width: 100%; }
+.calc-inputs label, .alert-inputs label { flex: 1 1 12rem; min-width: 0; }
+.calc-inputs input, .alert-inputs input { width: 100%; max-width: 100%; }
+.moon-calendar span { min-width: 0; }
+.radar-controls { flex-wrap: wrap; }
+.radar-controls input[type="range"] { min-width: 120px; }
+
+/* Ultrawide: cap line length, don't stretch cards forever. */
+@media (min-width: 1600px) {
+  :root { --left-column-width: min(24%, 430px); }
+  .col-right > * { max-width: 1460px; margin-inline: auto; }
+  .forecast-container { grid-template-columns: repeat(4, 1fr); }
+  .highlight-container { grid-template-columns: repeat(3, 1fr); }
+}
+/* Small laptop / tablet landscape: narrower fixed column, fluid temp. */
+@media (max-width: 1180px) and (min-width: 861px) {
+  :root { --left-column-width: 34%; }
+  .col-left { padding: 2.4rem; }
+  .col-right { padding: 2.4rem; }
+  .highlight-container { grid-template-columns: 1fr 1fr; }
+  .activity-grid { grid-template-columns: 1fr 1fr; }
+  .week-row { grid-template-columns: 118px 80px minmax(0, 1fr) 20px; }
+}
+/* Tablet portrait + foldables + phones: stacked flow, search first. */
+@media (max-width: 860px) {
+  .container { flex-direction: column; }
+  .col-left { position: relative; inset: auto; width: 100%; height: auto;
+    overflow: visible; display: flex; flex-direction: column; align-items: center;
+    text-align: center;
+    padding: max(1.6rem, env(safe-area-inset-top)) max(1.8rem, env(safe-area-inset-right))
+      1.8rem max(1.8rem, env(safe-area-inset-left)); }
+  .col-right { width: 100%; margin-left: 0; flex: none;
+    padding: 1.6rem max(1.8rem, env(safe-area-inset-right))
+      max(3rem, env(safe-area-inset-bottom)) max(1.8rem, env(safe-area-inset-left)); }
+  .search-wrapper, .saved-places { width: 100%; }
+  .weather-icon { height: auto; max-height: 200px; width: min(72vw, 300px);
+    margin: 1rem auto; }
+  .temp { justify-content: center; }
+  .description, .day, .city, .greeting-line { justify-content: center; text-align: center; }
+  .divider { width: min(100%, 520px); }
+  .history-chips { justify-content: center; }
+  .saved-places { display: flex; flex-direction: column; align-items: center; }
+  .chip-row { justify-content: center; }
+  /* Sticky header: Simple/All always reachable while scrolling. */
+  .top-header { position: sticky; top: 0; z-index: 40; flex-wrap: wrap; gap: .8rem;
+    padding: .9rem 0; margin: 0 0 .6rem;
+    background: color-mix(in srgb, #f6f6f8 88%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .dark .top-header { background: color-mix(in srgb, #232b39 88%, transparent); }
+  .amoled .top-header { background: color-mix(in srgb, #000 88%, transparent); }
+  .top-header .heading { margin: .4rem auto .4rem 0; }
+  .header-controls { width: 100%; justify-content: flex-start; }
+  .view-toggle { order: -2; }
+  .units { order: -1; margin-left: auto; }
+  .updated-label { order: 99; width: 100%; }
+}
+/* Phones */
+@media (max-width: 600px) {
+  .col-right { padding-inline: max(1.4rem, env(safe-area-inset-left)); }
+  .forecast-container { grid-template-columns: 1fr 1fr; }
+  .highlight-container { grid-template-columns: 1fr 1fr; }
+  .activity-grid { grid-template-columns: 1fr 1fr; }
+  .h-card { min-height: 16rem; padding: 1.1rem .8rem; }
+  .h-card strong { font-size: 2.5rem; }
+  .sun-times { font-size: 1.4rem; gap: .6rem; flex-wrap: wrap; justify-content: center; }
+  .wind-compass { width: 76px; height: 76px; }
+  .radar-map { height: min(300px, 62vw); }
+  .radar-card, .nowcast-card, .hourly-chart-card, .scrubber-card,
+  .settings-panel { padding: 1.4rem; }
+  .insight-banner { padding: 1.6rem; }
+  .settings-row { align-items: flex-start; }
+  .settings-row .segmented { width: 100%; }
+  .segmented button { flex: 1 1 auto; }
+  .slider-row { width: 100%; }
+  .slider-row input { flex: 1; min-width: 0; }
+  .module-list li { flex-wrap: wrap; gap: .6rem; }
+  .footer { justify-content: center; text-align: center; }
+  .footer a { margin: .6rem; padding: .6rem; }
+  .kiosk-hours { gap: 1.2rem; font-size: 1.4rem; }
+  .kiosk-temp { font-size: clamp(4rem, 15vw, 6rem); }
+  .kiosk-weather img { width: 64px; }
+}
+/* Week rows: range bar gets its own full-width line on small phones
+   (fixed columns previously overflowed at 320-390px). */
+@media (max-width: 520px) {
+  .week-row { grid-template-columns: minmax(0, 1fr) auto 18px;
+    grid-template-areas: "name condition chevron" "range range range";
+    row-gap: .7rem; padding: 1rem 1.2rem; }
+  .week-day-name { grid-area: name; }
+  .week-condition { grid-area: condition; }
+  .week-range { grid-area: range; }
+  .week-chevron { grid-area: chevron; }
+  .week-low, .week-high { min-width: 3rem; }
+  .week-details { grid-template-columns: 1fr 1fr; }
+}
+/* Small phones 320-360px */
+@media (max-width: 380px) {
+  .highlight-container, .activity-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .forecast-container { gap: 8px; }
+  .forecast-card { min-height: 17rem; padding: .8rem .5rem; }
+  .forecast-day { font-size: 1.35rem; text-align: center; }
+  .view-toggle button { padding: .7rem 1rem; font-size: 1.3rem; }
+  .nowcast-bars { gap: .3rem; height: 80px; }
+  .nowcast-slot small { font-size: .95rem; }
+  .moon-calendar span { font-size: 1.4rem; }
+  .chart-legend { gap: .8rem; }
+  .week-details { grid-template-columns: 1fr; }
+  .compare-card, .world-clock-card { padding: 1.3rem; }
+}
+/* Phone landscape / short height: compact hero, no giant icon. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .weather-icon { max-height: 110px; min-height: 0; margin: .4rem auto; }
+  .temp { font-size: clamp(4.6rem, 16dvh, 7rem); }
+  .col-left { padding-top: 1rem; padding-bottom: 1rem; }
+  .heading { margin: 1.6rem 0; }
+  .kiosk-clock { font-size: clamp(4rem, 20dvh, 8rem); }
+  .kiosk-weather img { width: 54px; }
+  .kiosk-temp { font-size: 4rem; }
+  .modal-backdrop { padding-top: 2dvh; }
+  .modal-card { max-height: 94dvh; }
+}
+/* Coarse pointers: every tap target at least 44px. */
+@media (pointer: coarse) {
+  .icon-button, .units button { width: 44px; height: 44px; }
+  .input-group .location-button { width: 44px; height: 44px; right: 6px; }
+  .input-group input { padding-right: 5.6rem; min-height: 52px; }
+  .view-toggle button, .segmented button, .chart-tabs button,
+  .chart-points-nav button, .pill-button { min-height: 44px; }
+  .place-chip button { min-height: 44px; }
+  .favorite-toggle { min-width: 44px; min-height: 44px; }
+  .radar-zoom button { width: 44px; height: 44px; }
+  .accent-swatch { width: 40px; height: 40px; }
+  .accent-custom input { width: 44px; height: 44px; }
+  .module-list button { min-width: 44px; min-height: 44px; }
+  .module-list label { min-height: 44px; }
+  .module-list input[type="checkbox"] { width: 22px; height: 22px; }
+  .search-results button { min-height: 52px; }
+  .week-row { min-height: 56px; }
+  .footer a { min-height: 44px; }
+  .link-button { padding: .8rem .4rem; }
+  .swiper-button-next, .swiper-button-prev { width: 44px; height: 44px; }
+  input[type="range"] { min-height: 48px; }
+}
+/* Larger-text setting: keep grids from crushing. */
+.container.large-text .highlight-container,
+.container.large-text .activity-grid { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
+@media (max-width: 600px) {
+  .container.large-text .highlight-container,
+  .container.large-text .activity-grid,
+  .container.large-text .forecast-container { grid-template-columns: 1fr; }
+  .container.large-text .week-row { grid-template-columns: minmax(0, 1fr) auto 18px; }
+}
+/* Chart labels stay legible when the SVG shrinks on phones. */
+@media (max-width: 600px) {
+  .chart-axis { font-size: 21px; }
+  .chart-temp-label { font-size: 22px; }
+  .chart-line { stroke-width: 4.5; }
+}
+@media (max-width: 640px) {
+  .planner-grid { grid-template-columns: 1fr; }
+  .calc-inputs input[type="date"], .calc-inputs input[type="month"],
+  .calc-inputs input[type="search"] { min-height: 48px; }
+}
