@@ -2,6 +2,7 @@
 // response into the original app's weather structure to preserve its UI.
 const FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast";
 const GEOCODING_ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search";
+const AIR_QUALITY_ENDPOINT = "https://air-quality-api.open-meteo.com/v1/air-quality";
 
 const CODES = {
   0: ["01", "clear sky"], 1: ["02", "mainly clear"], 2: ["03", "partly cloudy"],
@@ -17,7 +18,7 @@ const CODES = {
 };
 export function weatherCondition(code, day = true) {
   const [icon, description] = CODES[code] || ["04", "conditions unavailable"];
-  return { icon: icon + (day ? "d" : "n"), description };
+  return { icon: icon + (day ? "d" : "n"), description, code: Number.isFinite(code) ? code : null };
 }
 
 function urlWithParams(endpoint, params) {
@@ -57,13 +58,13 @@ export async function searchPlaces(query, signal) {
 
 const numeric = value => Number.isFinite(value) ? value : null;
 export function normalizeWeather(data) {
-  const { current, hourly, daily, timezone } = data;
+  const { current, hourly, daily, minutely_15: minutely, timezone } = data || {};
   if (!current || !hourly?.time?.length || !daily?.time?.length || !timezone ||
       !Number.isFinite(current.time) || !Number.isFinite(current.temperature_2m)) {
     throw new Error("Weather data is incomplete. Please try again.");
   }
 
-  // Match hourly UV data to the current observation and display the next 48 hours.
+  // Match hourly-only fields to the current observation; display next 48 hours.
   const nextHourIndex = hourly.time.findIndex(time => time > current.time);
   const currentHourIndex = nextHourIndex < 0
     ? hourly.time.length - 1
@@ -76,6 +77,17 @@ export function normalizeWeather(data) {
       return {
         dt: timestamp,
         temp: numeric(hourly.temperature_2m?.[index]),
+        feels_like: numeric(hourly.apparent_temperature?.[index]),
+        precipProbability: numeric(hourly.precipitation_probability?.[index]),
+        precipitation: numeric(hourly.precipitation?.[index]),
+        dew_point: numeric(hourly.dew_point_2m?.[index]),
+        visibility: numeric(hourly.visibility?.[index]),
+        wind_speed: numeric(hourly.wind_speed_10m?.[index]),
+        wind_direction: numeric(hourly.wind_direction_10m?.[index]),
+        wind_gusts: numeric(hourly.wind_gusts_10m?.[index]),
+        uvi: numeric(hourly.uv_index?.[index]),
+        pressure: numeric(hourly.pressure_msl?.[index]),
+        is_day: hourly.is_day?.[index],
         weather: [weatherCondition(hourly.weather_code?.[index], hourly.is_day?.[index] !== 0)],
       };
     });
@@ -86,6 +98,16 @@ export function normalizeWeather(data) {
       max: numeric(daily.temperature_2m_max?.[index]),
       min: numeric(daily.temperature_2m_min?.[index]),
     },
+    feels_like: {
+      max: numeric(daily.apparent_temperature_max?.[index]),
+      min: numeric(daily.apparent_temperature_min?.[index]),
+    },
+    precipitation_sum: numeric(daily.precipitation_sum?.[index]),
+    precip_probability_max: numeric(daily.precipitation_probability_max?.[index]),
+    uv_max: numeric(daily.uv_index_max?.[index]),
+    wind_gusts_max: numeric(daily.wind_gusts_10m_max?.[index]),
+    sunrise: numeric(daily.sunrise?.[index]),
+    sunset: numeric(daily.sunset?.[index]),
     weather: [weatherCondition(daily.weather_code?.[index])],
   }));
 
@@ -97,29 +119,92 @@ export function normalizeWeather(data) {
       feels_like: numeric(current.apparent_temperature),
       humidity: numeric(current.relative_humidity_2m),
       wind_speed: numeric(current.wind_speed_10m),
+      wind_direction: numeric(current.wind_direction_10m),
+      wind_gusts: numeric(current.wind_gusts_10m),
+      precipitation: numeric(current.precipitation),
       clouds: numeric(current.cloud_cover),
       pressure: numeric(current.surface_pressure),
+      dew_point: numeric(hourly.dew_point_2m?.[currentHourIndex]),
+      visibility: numeric(hourly.visibility?.[currentHourIndex]),
       uvi: numeric(hourly.uv_index?.[currentHourIndex]),
       sunrise: numeric(daily.sunrise?.[0]),
       sunset: numeric(daily.sunset?.[0]),
       is_day: current.is_day,
+      // Pressure change over the last ~3 hours, from hourly pressure_msl.
+      pressure_trend: (() => {
+        const now = numeric(hourly.pressure_msl?.[currentHourIndex]);
+        const before = numeric(hourly.pressure_msl?.[currentHourIndex - 3]);
+        return now !== null && before !== null ? Math.round((now - before) * 10) / 10 : null;
+      })(),
       weather: [weatherCondition(current.weather_code, current.is_day !== 0)],
     },
     hourly: forecastHours,
     daily: forecastDays,
+    // Next ~2 hours in 15-minute slots; empty where the model has no
+    // minutely data for the location (UI hides the nowcast then).
+    minutely: Array.isArray(minutely?.time)
+      ? minutely.time
+          .map((timestamp, index) => ({
+            dt: timestamp,
+            precipitation: numeric(minutely.precipitation?.[index]),
+            rain: numeric(minutely.rain?.[index]),
+            snowfall: numeric(minutely.snowfall?.[index]),
+            weather: [weatherCondition(minutely.weather_code?.[index], current.is_day !== 0)],
+          }))
+          .filter(slot => slot.dt >= current.time - 900)
+          .slice(0, 9)
+      : [],
+    airQuality: null,
   };
+}
+
+export function normalizeAirQuality(data) {
+  const current = data?.current;
+  if (!current || (!Number.isFinite(current.us_aqi) &&
+      !Number.isFinite(current.pm2_5) && !Number.isFinite(current.pm10))) {
+    return null;
+  }
+  // Pollen is Europe-only in Open-Meteo; include only values actually
+  // returned (never fake zeros elsewhere).
+  const pollen = {};
+  for (const key of ["alder_pollen", "birch_pollen", "grass_pollen",
+    "mugwort_pollen", "olive_pollen", "ragweed_pollen"]) {
+    if (Number.isFinite(current[key])) pollen[key.replace("_pollen", "")] = current[key];
+  }
+  return {
+    us_aqi: numeric(current.us_aqi),
+    pm2_5: numeric(current.pm2_5),
+    pm10: numeric(current.pm10),
+    pollen: Object.keys(pollen).length ? pollen : null,
+    dt: numeric(current.time),
+  };
+}
+
+export async function getAirQuality(lon, lat, signal) {
+  const data = await getJSON(urlWithParams(AIR_QUALITY_ENDPOINT, {
+    latitude: lat.toFixed(4), longitude: lon.toFixed(4),
+    current: "us_aqi,pm2_5,pm10,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen",
+    timezone: "auto", timeformat: "unixtime",
+  }), signal);
+  return normalizeAirQuality(data);
 }
 
 export default async function getWeather(lon, lat, signal) {
   if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     throw new Error("Enter a valid location.");
   }
+  // Air quality rides along in parallel but is never fatal: a failure or a
+  // region without coverage just leaves the card "unavailable".
+  const airQualityPromise = getAirQuality(lon, lat, signal).catch(() => null);
   const data = await getJSON(urlWithParams(FORECAST_ENDPOINT, {
     latitude: lat.toFixed(4), longitude: lon.toFixed(4),
-    current: "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,cloud_cover,surface_pressure,is_day",
-    hourly: "temperature_2m,weather_code,is_day,uv_index",
-    daily: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset",
-    timezone: "auto", wind_speed_unit: "ms", timeformat: "unixtime", forecast_days: "7",
+    current: "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code,cloud_cover,surface_pressure,is_day",
+    hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,dew_point_2m,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,weather_code,is_day,uv_index",
+    minutely_15: "precipitation,rain,snowfall,weather_code",
+    daily: "weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,uv_index_max,wind_gusts_10m_max,sunrise,sunset",
+    timezone: "auto", wind_speed_unit: "ms", timeformat: "unixtime", forecast_days: "14",
   }), signal);
-  return normalizeWeather(data);
+  const weather = normalizeWeather(data);
+  weather.airQuality = await airQualityPromise;
+  return weather;
 }

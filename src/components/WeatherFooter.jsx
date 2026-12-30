@@ -15,6 +15,9 @@ export default function WeatherFooter() {
           <span>{label}</span>
         </a>
       ))}
+      <p className="footer-shortcuts">
+        Shortcuts: <kbd>/</kbd> search · <kbd>r</kbd> refresh. Forecasts are estimates, not official alerts.
+      </p>
     </footer>
   );
 }

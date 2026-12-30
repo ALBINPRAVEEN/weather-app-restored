@@ -1,15 +1,25 @@
 # Weather App
 
-A responsive React dashboard with current conditions, hourly forecasts and a seven-day outlook. Uses Open-Meteo for weather and city search without API keys or a backend.
+A responsive React dashboard with current conditions, a precipitation nowcast, hourly forecasts and a 7/14-day outlook. Uses Open-Meteo for weather, air quality and city search without API keys or a backend. Installable as a PWA.
 
 ## Features
 
-- City search and optional browser geolocation
-- Current temperature, feels-like, condition and local day/time
-- Celsius/Fahrenheit conversion and automatic day/night appearance
-- Hourly carousel and seven-day high/low forecast
-- Humidity, wind, sunrise/sunset, clouds, UV index and pressure
-- Loading, retry and stale-data handling
+- City search (with arrow-key/Enter/Escape navigation) and optional browser geolocation
+- Dynamic sky: the left panel's gradient and animated layer (rain, snow, stars, drifting clouds, dawn/dusk tints) follow the real condition and day/night; fully disabled with `prefers-reduced-motion` or in Settings
+- Theme Auto (by day/night) / Light / Dark, accent color presets + custom picker, compact/comfortable density, animations on/off — all persisted
+- "Today at a glance" insight banner derived from the forecast (next rain/snow or clearing, temperature swing, gusts, UV, what to wear) — labeled as forecast insight, not official alerts
+- Next-2-hours precipitation nowcast (Open-Meteo `minutely_15`) with start/stop summary; hidden where minutely data is unavailable
+- Hourly carousel with precipitation probability/amount, plus a 24h SVG chart (temperature line/area + precipitation-chance bars, hover/tap/keyboard tooltips, text summary)
+- Time-travel scrubber: preview any of the next 24 hours in the left panel, sky included, with "Back to now"
+- Highlights with gauges: humidity + dew point, wind compass + gusts, sun-arc with daylight progress, UV scale, clouds, pressure + 3h trend, visibility, precipitation now, air quality (US AQI, PM2.5/PM10, pollen where the API returns it — Europe only), approximate moon phase, golden-hour times
+- Activity scores (running, cycling, driving, outdoors) with the factors behind each score
+- Week view with Apple-Weather-style temperature range bars, precipitation chance, expandable day details, and a 7/14-day outlook toggle
+- Saved places: favorites + recents as chips, live compare cards for favorites, last location/unit/theme/wind-unit persisted in `localStorage`
+- Wind unit toggle km/h / mph / m/s; Celsius/Fahrenheit
+- Refresh button with "Updated" time, share/copy weather summary, downloadable PNG weather card
+- Opt-in browser notification when rain/snow is expected within 2 hours (only while the app is open; permission asked on click)
+- PWA: web app manifest + app-shell service worker (respects the `/weather/` subpath build); last successful forecast cached and shown labeled stale if a load fails/offline
+- Keyboard shortcuts: `/` focuses search, `r` refreshes
 - Original weather icon assets served locally
 
 ## Getting started
@@ -27,14 +37,15 @@ npm run dev
 src/
   components/   Weather dashboard and reusable presentation components
   config/       Default location, units and refresh interval
-  hooks/        Forecast loading, refresh and error state
+  hooks/        Forecast loading, refresh, error and stale-cache state
   services/     Open-Meteo requests and response normalization
-  styles/       Responsive layout and light/dark appearance
-  utils/        Date, temperature and geolocation helpers
+  styles/       Responsive layout, dynamic sky and light/dark appearance
+  utils/        Formatting, insights, scores, astro, nowcast, storage, share card
   App.jsx       Dashboard composition
-  main.jsx      React entry point
+  main.jsx      React entry point (+ service-worker registration)
 public/
   weather_icons/ Original PNG weather artwork
+  manifest.webmanifest, sw.js   PWA manifest and app-shell service worker
 test/           Unit and API contract tests
 index.html      HTML entry point
 ```
@@ -55,8 +66,8 @@ Import this repository using the Vite preset on Vercel. The included `vercel.jso
 
 For Cloudflare Pages use the same repository, Node.js 22+, build command `npm test && npm run build`, and output directory `dist`. No environment variables are required.
 
-For a static site hosted under a subdirectory, run `WEATHER_BASE=/weather/ npm run build` and publish the generated files to that subdirectory.
+For a static site hosted under a subdirectory, run `WEATHER_BASE=/weather/ npm run build` and publish the generated files to that subdirectory. The manifest, service worker and icon paths are base-relative, so the PWA works under a subpath too.
 
 ## Weather data and privacy
 
-Weather and geocoding are provided by [Open-Meteo](https://open-meteo.com/). The keyless service has [usage limits and terms](https://open-meteo.com/en/terms). City searches and selected coordinates are sent to Open-Meteo; location permission is requested only after pressing the location button. The original Google Fonts and Font Awesome styles are loaded from their respective CDNs. Forecasts are estimates, not official severe-weather alerts.
+Weather, air quality and geocoding are provided by [Open-Meteo](https://open-meteo.com/). The keyless service has [usage limits and terms](https://open-meteo.com/en/terms). City searches and selected coordinates are sent to Open-Meteo; location permission is requested only after pressing the location button, and notification permission only after opting in under Settings. Favorites, recents, preferences and the last forecast are stored only in your browser's `localStorage`. The original Google Fonts and Font Awesome styles are loaded from their respective CDNs. Forecasts are estimates, not official severe-weather alerts; moon phase and golden-hour times are approximations.

@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { searchPlaces } from "../services/weatherApi.js";
 import geoCoords from "../utils/geolocation.js";
 
-export default function LocationSearch({ onSelect }) {
+export default function LocationSearch({ onSelect, inputRef }) {
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState([]);
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
 
   useEffect(() => {
     setPlaces([]);
@@ -34,6 +35,7 @@ export default function LocationSearch({ onSelect }) {
 
   function choose(place) {
     setOpen(false);
+    setActiveIndex(-1);
     setQuery("");
     setPlaces([]);
     setMessage("");
@@ -61,16 +63,37 @@ export default function LocationSearch({ onSelect }) {
           <i className="fa-solid fa-location-crosshairs location-icon" aria-hidden="true" />
         </button>
         <i className="fa-solid fa-magnifying-glass search-icon" aria-hidden="true" />
-        <input type="search" value={query} aria-label="Search for places" autoComplete="off"
+        <input ref={inputRef} type="search" value={query} aria-label="Search for places" autoComplete="off"
+          role="combobox" aria-expanded={open && places.length > 0}
+          aria-controls="place-search-results"
+          aria-activedescendant={activeIndex >= 0 && places[activeIndex] ? `place-option-${places[activeIndex].id}` : undefined}
           placeholder="Search for places ..."
           onFocus={() => { if (query.trim().length >= 2) setOpen(true); }}
-          onChange={e => { setQuery(e.target.value); setOpen(true); }}
-          onKeyDown={e => { if (e.key === "Escape") setOpen(false); }} />
+          onChange={e => { setQuery(e.target.value); setOpen(true); setActiveIndex(-1); }}
+          onKeyDown={e => {
+            if (e.key === "Escape") { setOpen(false); setActiveIndex(-1); }
+            else if (e.key === "ArrowDown" && places.length) {
+              e.preventDefault();
+              setOpen(true);
+              setActiveIndex(i => (i + 1) % places.length);
+            } else if (e.key === "ArrowUp" && places.length) {
+              e.preventDefault();
+              setActiveIndex(i => (i <= 0 ? places.length - 1 : i - 1));
+            } else if (e.key === "Enter" && activeIndex >= 0 && places[activeIndex]) {
+              e.preventDefault();
+              choose(places[activeIndex]);
+            }
+          }} />
       </form>
       {open && query.trim().length >= 2 && (
-        <div className="search-results" aria-label="Matching places">
+        <div className="search-results" id="place-search-results" role="listbox" aria-label="Matching places">
           {searching && <p role="status">Searching…</p>}
-          {places.map(place => <button type="button" key={place.id} onClick={() => choose(place)}>
+          {places.map((place, index) => <button type="button" key={place.id}
+            id={`place-option-${place.id}`} role="option"
+            aria-selected={index === activeIndex}
+            className={index === activeIndex ? "active-option" : ""}
+            onMouseEnter={() => setActiveIndex(index)}
+            onClick={() => choose(place)}>
             <strong>{place.name}</strong><small>{[place.region, place.countryName].filter(Boolean).join(", ")}</small>
           </button>)}
           {message && <p role="status">{message}</p>}

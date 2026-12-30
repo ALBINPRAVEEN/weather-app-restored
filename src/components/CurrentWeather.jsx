@@ -1,8 +1,9 @@
 import { formatTemperature, formatLocalDay, formatLocalTime, weatherIcon } from "../utils/formatWeather.js";
 
-export default function CurrentWeather({ weather, location, unit }) {
+export default function CurrentWeather({ weather, location, unit, isFavorite, onToggleFavorite }) {
   const { current, timezone } = weather;
   const { icon, description } = current.weather[0];
+  const placeLabel = [location.name, location.country].filter(Boolean).join(", ");
 
   return (
     <>
@@ -23,7 +24,16 @@ export default function CurrentWeather({ weather, location, unit }) {
       </div>
       <div className="city">
         <i className="fa-solid fa-location-dot" aria-hidden="true" />{" "}
-        {[location.name, location.country].filter(Boolean).join(", ")}
+        {placeLabel}
+        {onToggleFavorite && (
+          <button type="button" className={`favorite-toggle${isFavorite ? " active" : ""}`}
+            aria-pressed={Boolean(isFavorite)}
+            aria-label={isFavorite ? `Remove ${placeLabel} from favorites` : `Save ${placeLabel} as a favorite`}
+            title={isFavorite ? "Remove from favorites" : "Save as favorite"}
+            onClick={onToggleFavorite}>
+            <i className={`${isFavorite ? "fa-solid" : "fa-regular"} fa-star`} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </>
   );
