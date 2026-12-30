@@ -1315,3 +1315,25 @@ button, a, label, input, select { touch-action: manipulation; }
   .calc-inputs input[type="date"], .calc-inputs input[type="month"],
   .calc-inputs input[type="search"] { min-height: 48px; }
 }
+
+/* Android overflow fix (S24+ screenshot): centered flex-column children
+   shrink-to-fit wider than the phone (history chips, greeting, status),
+   expanding the page and clipping both edges. Constrain every child. */
+.container, .embed-widget { max-width: 100%; }
+.col-left { overflow-x: clip; }
+.col-left > * { max-width: 100%; min-width: 0; }
+.history-chips { width: 100%; max-width: 100%; justify-content: center; }
+.history-chip { max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+.description i { font-size: 2.2rem; flex: none; }
+.description { gap: .8rem; }
+@media (max-width: 860px) {
+  .col-left > * { width: 100%; }
+  .temp, .description, .day, .city { width: 100%; justify-content: center;
+    text-align: center; }
+  .feels-like, .greeting-line, .location-status, .weather-error {
+    width: 100%; text-align: center; }
+  .weather-error button { margin-inline: auto; }
+  .chip-row { max-width: 100%; }
+  .place-chip { max-width: 100%; }
+  .place-chip button { overflow-wrap: anywhere; }
+}

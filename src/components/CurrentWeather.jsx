@@ -15,7 +15,7 @@ export default function CurrentWeather({ weather, location, unit, isFavorite, on
         Feels like {formatTemperature(current.feels_like, unit)} °{unit}
       </p>
       <div className="description">
-        <i className="fa-brands fa-cloudversify" aria-hidden="true" />&nbsp;
+        <i className="fa-solid fa-cloud" aria-hidden="true" />&nbsp;
         {description}
       </div>
       <div className="divider" />
