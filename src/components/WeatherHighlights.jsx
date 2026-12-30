@@ -5,6 +5,7 @@ import {
 } from "../utils/formatWeather.js";
 import { goldenHours, moonPhase } from "../utils/astro.js";
 import { humidex, windChill } from "../utils/comfort.js";
+import { convertPrecip, convertPressure, convertVisibility } from "../utils/exporters.js";
 
 function Gauge({ percent, label }) {
   const value = clampPercent(percent);
@@ -101,7 +102,7 @@ function AirQuality({ airQuality }) {
   );
 }
 
-export default function WeatherHighlights({ weather, isDark, unit, windUnit }) {
+export default function WeatherHighlights({ weather, isDark, unit, windUnit, metricUnits = {} }) {
   const { current, timezone, airQuality } = weather;
   const direction = windDirectionLabel(current.wind_direction);
   const moon = moonPhase(current.dt);
@@ -171,14 +172,16 @@ export default function WeatherHighlights({ weather, isDark, unit, windUnit }) {
         sub={Number.isFinite(current.pressure_trend)
           ? `${current.pressure_trend > 0.5 ? "↗ Rising" : current.pressure_trend < -0.5 ? "↘ Falling" : "→ Steady"} (${current.pressure_trend > 0 ? "+" : ""}${current.pressure_trend.toFixed(1)} hPa / 3h)`
           : undefined}>
-        <Value value={formatNumber(current.pressure)} unit="hPa" />
+        <Value value={convertPressure(current.pressure, metricUnits.pressure) ?? "—"} unit={metricUnits.pressure || "hPa"} />
       </Card>
 
       <Card title="Visibility"
         sub={Number.isFinite(current.visibility)
           ? (current.visibility >= 10000 ? "Clear views" : current.visibility >= 4000 ? "Moderate haze" : "Poor visibility")
           : "Visibility data unavailable"}>
-        <Value value={formatVisibility(current.visibility)} />
+        <Value value={metricUnits.visibility === "mi"
+          ? `${convertVisibility(current.visibility, "mi") ?? "—"} mi`
+          : formatVisibility(current.visibility)} />
         <Gauge percent={Number.isFinite(current.visibility) ? (current.visibility / 24000) * 100 : null}
           label={`Visibility ${formatVisibility(current.visibility)}`} />
       </Card>
@@ -189,7 +192,7 @@ export default function WeatherHighlights({ weather, isDark, unit, windUnit }) {
         sub={Number.isFinite(current.precipitation)
           ? (current.precipitation > 0 ? "Falling in the last hour" : "None in the last hour")
           : "Precipitation data unavailable"}>
-        <Value value={Number.isFinite(current.precipitation) ? current.precipitation.toFixed(1) : "—"} unit="mm" />
+        <Value value={convertPrecip(current.precipitation, metricUnits.precip) ?? "—"} unit={metricUnits.precip || "mm"} />
       </Card>
 
       {moon && (

@@ -1020,3 +1020,79 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline-color:var(-
 .moon-calendar span.today { background:var(--track); outline:2px solid var(--accent); }
 .moon-calendar small { font-size:1.1rem; color:var(--muted); }
 .trip-places { display:flex; flex-wrap:wrap; gap:.6rem; margin:.6rem 0; }
+
+/* --- Batch 4: customization, palette, kiosk, world clock, print --- */
+.container.amoled { --card-bg: rgba(0,0,0,.92); --card-border: rgba(255,255,255,.14); }
+.container.amoled .col-right { background:#000; }
+.container.amoled .col-left { background:#000; }
+.container.high-contrast { --muted:#2b2b2b; --track:rgba(0,0,0,.35); }
+.container.dark.high-contrast { --muted:#e8ecf4; --track:rgba(255,255,255,.45); }
+.container.high-contrast .forecast-card, .container.high-contrast .h-card,
+.container.high-contrast .activity-card { border:2px solid currentColor; }
+.container.large-text { font-size:115%; }
+.container.colorblind .chart-line { stroke:#0072B2; }
+.container.colorblind .chart-area { fill:rgba(0,114,178,.16); }
+.container.colorblind .chart-bar { fill:rgba(230,159,0,.55); }
+.container.colorblind .ensemble-band { fill:#E69F00; }
+.forecast-card, .h-card, .insight-banner, .nowcast-card, .hourly-chart-card,
+.scrubber-card, .activity-card, .week-day, .compare-card, .settings-panel,
+.radar-card { border-radius:var(--card-radius,20px);
+  background:color-mix(in srgb, var(--card-bg) calc(var(--glass-alpha,.82)*100%), transparent); }
+.greeting-line { font-size:1.6rem; color:var(--muted); margin:1rem 0; text-transform:capitalize; }
+.pull-indicator { position:fixed; top:1rem; left:50%; transform:translateX(-50%); z-index:60;
+  background:var(--accent); color:#fff; padding:.6rem 1.6rem; border-radius:999px;
+  font-size:1.4rem; margin:0; }
+.modal-backdrop { position:fixed; inset:0; z-index:80; background:rgba(10,16,28,.55);
+  display:flex; align-items:flex-start; justify-content:center; padding:8vh 1.6rem 2rem; }
+.modal-card { background:#fff; color:#1a1a1a; border-radius:20px; padding:2.2rem;
+  width:min(560px,100%); max-height:80vh; overflow:auto; box-shadow:0 24px 70px rgba(0,0,0,.35); }
+.dark .modal-card { background:#232b39; color:#fff; }
+.palette-card input { width:100%; padding:1.2rem 1.6rem; font:inherit; font-size:1.7rem;
+  border-radius:12px; border:1px solid var(--track); background:transparent; color:inherit; }
+.palette-list { list-style:none; margin:1.2rem 0 0; padding:0; }
+.palette-list button { width:100%; display:flex; justify-content:space-between; gap:1rem;
+  padding:1rem 1.2rem; border:0; border-radius:10px; background:transparent; color:inherit;
+  font:inherit; font-size:1.55rem; cursor:pointer; text-align:left; }
+.palette-list button.active { background:var(--accent); color:#fff; }
+.palette-list small { opacity:.75; }
+.palette-empty { padding:1rem; color:var(--muted); }
+.shortcuts-table { border-collapse:collapse; margin:1.2rem 0; }
+.shortcuts-table td { padding:.55rem 1.6rem .55rem 0; font-size:1.5rem; }
+.shortcuts-table kbd, .footer kbd { background:var(--track); border-radius:5px; padding:.1rem .6rem; }
+.kiosk { position:fixed; inset:0; z-index:90; background:linear-gradient(160deg,#101a2e,#1d2c47);
+  color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:1rem; text-align:center; padding:3rem; }
+.kiosk-exit { position:absolute; top:2rem; right:2rem; }
+.kiosk-greeting { font-size:2rem; opacity:.85; margin:0; text-transform:capitalize; }
+.kiosk-clock { font-size:clamp(5rem,14vw,12rem); font-weight:600; margin:0; line-height:1;
+  font-family:"Space Grotesk",sans-serif; }
+.kiosk-date { font-size:2.2rem; opacity:.85; margin:0; }
+.kiosk-weather { display:flex; align-items:center; gap:1.6rem; font-size:2rem; }
+.kiosk-weather img { width:90px; }
+.kiosk-temp { font-size:6rem; font-weight:300; }
+.kiosk-hours { display:flex; gap:2.4rem; font-size:1.6rem; opacity:.9; flex-wrap:wrap; justify-content:center; }
+.world-clock-strip { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+.world-clock-card { background:var(--card-bg); border:1px solid var(--card-border);
+  border-radius:var(--card-radius,20px); padding:1.6rem; display:flex; flex-direction:column;
+  gap:.4rem; align-items:flex-start; font:inherit; color:inherit; cursor:pointer; text-align:left; }
+.world-clock-time { font-size:3rem; font-weight:600; }
+.module-list { list-style:none; margin:1rem 0; padding:0; display:flex; flex-direction:column; gap:.4rem; }
+.module-list li { display:flex; justify-content:space-between; align-items:center;
+  padding:.55rem 1rem; border-radius:10px; background:var(--track); font-size:1.45rem; }
+.module-list label { display:flex; gap:.8rem; align-items:center; cursor:pointer; }
+.module-list button { border:0; background:transparent; color:inherit; cursor:pointer;
+  font-size:1.6rem; padding:.2rem .7rem; }
+.preset-row { display:inline-flex; flex-wrap:wrap; gap:.6rem; }
+.slider-row { display:inline-flex; align-items:center; gap:1rem; }
+.slider-row input { accent-color:var(--accent); }
+.import-label { cursor:pointer; }
+@media print {
+  .search-wrapper, .saved-places, .header-controls, .view-toggle, .footer,
+  .settings-panel, .radar-controls, .chart-tabs, .chart-points-nav,
+  .favorite-toggle, .pull-indicator { display:none !important; }
+  .container { display:block; }
+  .col-left { position:static; width:100%; }
+  .col-right { margin:0; width:100%; background:#fff; }
+  .forecast-card, .h-card, .activity-card { break-inside:avoid; box-shadow:none; }
+  body { background:#fff; }
+}
