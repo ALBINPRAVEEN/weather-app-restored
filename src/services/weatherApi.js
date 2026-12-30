@@ -260,13 +260,13 @@ export async function getRadarFrames(signal) {
   return normalizeRadarFrames(await getJSON(RADAR_ENDPOINT, signal));
 }
 
-export default async function getWeather(lon, lat, signal) {
+export default async function getWeather(lon, lat, signal, { extras = true } = {}) {
   if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     throw new Error("Enter a valid location.");
   }
   // Air quality rides along in parallel but is never fatal: a failure or a
   // region without coverage just leaves the card "unavailable".
-  const airQualityPromise = getAirQuality(lon, lat, signal).catch(() => null);
+  const airQualityPromise = extras ? getAirQuality(lon, lat, signal).catch(() => null) : Promise.resolve(null);
   const data = await getJSON(urlWithParams(FORECAST_ENDPOINT, {
     latitude: lat.toFixed(4), longitude: lon.toFixed(4),
     current: "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code,cloud_cover,surface_pressure,is_day",
@@ -279,7 +279,9 @@ export default async function getWeather(lon, lat, signal) {
   weather.airQuality = await airQualityPromise;
   // Last-year comparison rides along too, never fatal.
   try {
-    const lastYear = await getLastYearTemp(lon, lat, weather.current.dt, weather.timezone, signal);
+    const lastYear = extras
+      ? await getLastYearTemp(lon, lat, weather.current.dt, weather.timezone, signal)
+      : null;
     if (lastYear) {
       weather.history.lastYearTemp = lastYear.temp;
       weather.history.lastYearDate = lastYear.date;

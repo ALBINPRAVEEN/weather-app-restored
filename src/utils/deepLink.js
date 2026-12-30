@@ -22,10 +22,11 @@ export function parseDeepLink(search) {
     theme: THEMES.includes(params.get("theme")) ? params.get("theme") : null,
     lang: LANGS.includes(params.get("lang")) ? params.get("lang") : null,
     embed: params.get("embed") === "1",
+    view: ["simple", "all"].includes(params.get("view")) ? params.get("view") : null,
   };
 }
 
-export function buildDeepLink(baseUrl, { location, unit, theme, lang, embed = false }) {
+export function buildDeepLink(baseUrl, { location, unit, theme, lang, embed = false, view }) {
   const url = new URL(baseUrl);
   if (location && Number.isFinite(location.lat) && Number.isFinite(location.lon)) {
     url.searchParams.set("lat", location.lat.toFixed(4));
@@ -37,6 +38,7 @@ export function buildDeepLink(baseUrl, { location, unit, theme, lang, embed = fa
   if (unit) url.searchParams.set("unit", unit);
   if (theme) url.searchParams.set("theme", theme);
   if (lang) url.searchParams.set("lang", lang);
+  if (view) url.searchParams.set("view", view);
   if (embed) url.searchParams.set("embed", "1");
   else url.searchParams.delete("embed");
   return url.toString();

@@ -9,6 +9,7 @@ import { lonLatToTileFraction, osmTileUrl, radarTileUrl, normalizeRadarFrames }
   from "../src/utils/radar.js";
 import { t, languageKeys } from "../src/utils/i18n.js";
 import { normalizeWeather, getLastYearTemp } from "../src/services/weatherApi.js";
+import { resolveViewMode, isModuleVisible } from "../src/utils/viewMode.js";
 
 test("humidex matches Environment Canada formula and valid range", () => {
   // 30°C, dew point 25°C -> humidex about 42 (great discomfort).
@@ -256,4 +257,22 @@ test("getLastYearTemp queries the archive for same date/hour last year", async (
   const dt = Date.parse("2026-12-30T20:00:00Z") / 1000;
   const result = await getLastYearTemp(-81.2453, 42.9849, dt, "America/Toronto");
   assert.deepEqual(result, { temp: 5, date: "2025-12-30" }); // hour 15 -> 15-10
+});
+
+test("view mode: simple default, saved wins, deep link wins over saved", () => {
+  assert.equal(resolveViewMode({}), "simple");
+  assert.equal(resolveViewMode({ savedView: "all" }), "all");
+  assert.equal(resolveViewMode({ savedView: "all", deepLinkView: "simple" }), "simple");
+  assert.equal(resolveViewMode({ savedView: "junk", deepLinkView: "junk" }), "simple");
+  // Simple = clean original dashboard only; All = everything.
+  for (const m of ["search", "current", "hourly", "highlights", "week", "footer"]) {
+    assert.equal(isModuleVisible("simple", m), true, m);
+  }
+  for (const m of ["radar", "planner", "insights", "chart", "compare", "activity"]) {
+    assert.equal(isModuleVisible("simple", m), false, m);
+    assert.equal(isModuleVisible("all", m), true, m);
+  }
+  assert.equal(parseDeepLink("?view=all").view, "all");
+  assert.equal(parseDeepLink("?view=everything").view, null);
+  assert.match(buildDeepLink("https://example.com/", { view: "simple" }), /view=simple/);
 });

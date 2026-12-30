@@ -21,6 +21,7 @@ A responsive React dashboard with current conditions, a precipitation nowcast, h
 - PWA: web app manifest + app-shell service worker (respects the `/weather/` subpath build); last successful forecast cached and shown labeled stale if a load fails/offline
 - Keyboard shortcuts: `/` focuses search, `r` refreshes
 - Original weather icon assets served locally
+- **Simple / All features** button in the header (shortcut `v`, deep link `?view=simple|all`, persisted): Simple is the clean original dashboard with extras hidden and extra API calls skipped; All features shows every module. New visitors start in Simple, your saved choice wins on return
 - Animated precipitation radar map (RainViewer frames over OpenStreetMap tiles, play/pause/scrub/zoom, attribution shown; graceful message if radar is down)
 - Compared-to chips: same hour yesterday (past-days data) and same date last year (Open-Meteo archive), shown only when the data exists
 - Canadian comfort: Environment Canada humidex and wind chill cards, shown only inside their valid ranges

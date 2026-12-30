@@ -6,7 +6,7 @@ import { isValidPlace, loadJSON, saveJSON } from "../utils/storage.js";
 // Loads weather for the selected place, auto-refreshes hourly, and keeps
 // the last successful forecast in localStorage so a failed/offline load
 // can still show it — clearly labeled stale by the UI.
-export default function useWeatherForecast(initialLocation) {
+export default function useWeatherForecast(initialLocation, extras = true) {
   const [location, setLocation] = useState(
     () => (isValidPlace(initialLocation) ? initialLocation : DEFAULT_LOCATION));
   const [result, setResult] = useState(null);
@@ -23,7 +23,7 @@ export default function useWeatherForecast(initialLocation) {
     setLoading(true);
     setError("");
 
-    getWeather(location.lon, location.lat, controller.signal)
+    getWeather(location.lon, location.lat, controller.signal, { extras })
       .then(weather => {
         if (controller.signal.aborted) return;
         const fresh = { weather, location, updatedAt: Date.now(), stale: false };
@@ -48,7 +48,7 @@ export default function useWeatherForecast(initialLocation) {
       });
 
     return () => controller.abort();
-  }, [location, revision]);
+  }, [location, revision, extras]);
 
   useEffect(() => {
     const timer = setInterval(refresh, REFRESH_INTERVAL_MS);

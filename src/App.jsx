@@ -22,6 +22,7 @@ import PlannerCards, { HistoryChips } from "./components/PlannerCards.jsx";
 import { buildInsights } from "./utils/insights.js";
 import { buildDeepLink, embedCode, parseDeepLink } from "./utils/deepLink.js";
 import { t } from "./utils/i18n.js";
+import { isModuleVisible, resolveViewMode } from "./utils/viewMode.js";
 import { skyKind, twilightPhase, WIND_UNITS } from "./utils/formatWeather.js";
 import {
   isFavorite, isValidPlace, loadJSON, placeKey, sanitizePlaces,
@@ -54,6 +55,7 @@ function loadSettings() {
       ? saved.accent : "#287ce0",
     notifications: saved.notifications === true,
     lang: ["en", "fr", "ml"].includes(saved.lang) ? saved.lang : "en",
+    viewMode: ["simple", "all"].includes(saved.viewMode) ? saved.viewMode : null,
     alerts: {
       tempBelow: Number.isFinite(saved.alerts?.tempBelow) ? saved.alerts.tempBelow : null,
       tempAbove: Number.isFinite(saved.alerts?.tempAbove) ? saved.alerts.tempAbove : null,
@@ -70,7 +72,8 @@ export default function App() {
     const loaded = loadSettings();
     return { ...loaded,
       theme: deepLink.theme || loaded.theme,
-      lang: deepLink.lang || loaded.lang };
+      lang: deepLink.lang || loaded.lang,
+      viewMode: resolveViewMode({ deepLinkView: deepLink.view, savedView: loaded.viewMode }) };
   });
   const [speaking, setSpeaking] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -89,8 +92,10 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const { location, result, loading, error, selectLocation, refresh } =
-    useWeatherForecast(initialLocation);
+    useWeatherForecast(initialLocation, settings.viewMode === "all");
   const weather = result?.weather;
+  const showAll = settings.viewMode === "all";
+  const visible = moduleName => isModuleVisible(settings.viewMode, moduleName); // master switch
 
   // Persist preferences.
   useEffect(() => saveJSON("unit", unit), [unit]);
@@ -104,10 +109,10 @@ export default function App() {
     if (!place) return;
     const url = buildDeepLink(window.location.href, {
       location: place, unit, theme: settings.theme, lang: settings.lang,
-      embed: deepLink.embed,
+      embed: deepLink.embed, view: settings.viewMode,
     });
     window.history.replaceState(null, "", url);
-  }, [result?.location, location, unit, settings.theme, settings.lang, deepLink.embed]);
+  }, [result?.location, location, unit, settings.theme, settings.lang, settings.viewMode, deepLink.embed]);
 
   useEffect(() => { document.documentElement.lang = settings.lang; }, [settings.lang]);
 
@@ -175,6 +180,8 @@ export default function App() {
         searchRef.current?.select();
       } else if (event.key.toLowerCase() === "r") {
         refresh();
+      } else if (event.key.toLowerCase() === "v") {
+        setSettings(prev => ({ ...prev, viewMode: prev.viewMode === "all" ? "simple" : "all" }));
       }
     }
     window.addEventListener("keydown", onKey);
@@ -214,7 +221,7 @@ export default function App() {
     : Notification.permission === "denied" ? "denied" : "ok";
 
   // Time-scrubber preview replaces the left panel's "current" hour.
-  const previewHour = scrub !== null && weather ? weather.hourly?.[scrub] : null;
+  const previewHour = showAll && scrub !== null && weather ? weather.hourly?.[scrub] : null;
   const displayWeather = previewHour ? {
     ...weather,
     current: {
@@ -278,7 +285,7 @@ export default function App() {
   function shareLink() {
     copyText(buildDeepLink(window.location.href, {
       location: result?.location || location, unit,
-      theme: settings.theme, lang: settings.lang,
+      theme: settings.theme, lang: settings.lang, view: settings.viewMode,
     }), "Link to this view copied.");
   }
 
@@ -344,14 +351,14 @@ export default function App() {
       <aside className="col-left" aria-label="Current weather">
         {settings.animations && <SkyLayer kind={kind} isDark={isDark} />}
         <LocationSearch onSelect={chooseLocation} inputRef={searchRef} lang={settings.lang} />
-        <SavedPlaces favorites={favorites} recents={recents}
+        {showAll && <SavedPlaces favorites={favorites} recents={recents}
           currentPlace={result?.location || location}
           onSelect={chooseLocation}
-          onRemoveFavorite={place => setFavorites(prev => toggleFavorite(prev, place))} />
+          onRemoveFavorite={place => setFavorites(prev => toggleFavorite(prev, place))} />}
         {displayWeather ? (
           <CurrentWeather weather={displayWeather} location={result.location} unit={unit}
             isFavorite={isFavorite(favorites, result.location)}
-            onToggleFavorite={() => setFavorites(prev => toggleFavorite(prev, result.location))} />
+            onToggleFavorite={showAll ? () => setFavorites(prev => toggleFavorite(prev, result.location)) : undefined} />
         ) : loading && (
           <div className="skeleton-panel" role="status" aria-label="Loading weather">
             <div className="skeleton skeleton-icon" />
@@ -360,7 +367,7 @@ export default function App() {
             <div className="skeleton skeleton-line short" />
           </div>
         )}
-        {weather && !previewHour && (
+        {showAll && weather && !previewHour && (
           <HistoryChips weather={weather} unit={unit} lang={settings.lang} />
         )}
         {previewHour && (
@@ -404,23 +411,31 @@ export default function App() {
               disabled={loading} aria-label="Refresh weather" title="Refresh (r)">
               <i className={`fa-solid fa-rotate-right${loading ? " spinning" : ""}`} aria-hidden="true" />
             </button>
-            <button type="button" className="icon-button" onClick={share}
+            {showAll && (
+              <button type="button" className="icon-button" onClick={share}
               disabled={!weather} aria-label="Share weather summary" title="Share / copy summary">
               <i className="fa-solid fa-share-nodes" aria-hidden="true" />
             </button>
-            <button type="button" className="icon-button" onClick={shareCard}
+            )}
+            {showAll && (
+              <button type="button" className="icon-button" onClick={shareCard}
               disabled={!weather} aria-label="Download weather card image" title="Download weather card (PNG)">
               <i className="fa-solid fa-image" aria-hidden="true" />
             </button>
-            <button type="button" className="icon-button" onClick={shareLink}
+            )}
+            {showAll && (
+              <button type="button" className="icon-button" onClick={shareLink}
               aria-label={t(settings.lang, "shareLink")} title={t(settings.lang, "shareLink")}>
               <i className="fa-solid fa-link" aria-hidden="true" />
             </button>
-            <button type="button" className="icon-button" onClick={copyEmbed}
+            )}
+            {showAll && (
+              <button type="button" className="icon-button" onClick={copyEmbed}
               aria-label={t(settings.lang, "embed")} title={t(settings.lang, "embed")}>
               <i className="fa-solid fa-code" aria-hidden="true" />
             </button>
-            {"speechSynthesis" in window && (
+            )}
+            {showAll && "speechSynthesis" in window && (
               <button type="button" className={`icon-button${speaking ? " active" : ""}`}
                 onClick={toggleVoice} disabled={!weather}
                 aria-pressed={speaking}
@@ -429,7 +444,7 @@ export default function App() {
                 <i className={`fa-solid ${speaking ? "fa-volume-xmark" : "fa-volume-high"}`} aria-hidden="true" />
               </button>
             )}
-            {installPrompt && (
+            {showAll && installPrompt && (
               <button type="button" className="icon-button" onClick={installApp}
                 aria-label={t(settings.lang, "install")} title={t(settings.lang, "install")}>
                 <i className="fa-solid fa-download" aria-hidden="true" />
@@ -440,6 +455,16 @@ export default function App() {
               aria-expanded={settingsOpen} aria-label={t(settings.lang, "settings")} title={t(settings.lang, "settings")}>
               <i className="fa-solid fa-gear" aria-hidden="true" />
             </button>
+            <div className="view-toggle" role="group" aria-label={t(settings.lang, "viewMode")}>
+              {["simple", "all"].map(mode => (
+                <button key={mode} type="button" aria-pressed={settings.viewMode === mode}
+                  className={settings.viewMode === mode ? "active" : ""}
+                  title={`${t(settings.lang, mode === "simple" ? "simple" : "allFeatures")} (v)`}
+                  onClick={() => setSettings(prev => ({ ...prev, viewMode: mode }))}>
+                  {t(settings.lang, mode === "simple" ? "simple" : "allFeatures")}
+                </button>
+              ))}
+            </div>
             <div className="units" role="group" aria-label="Temperature unit">
               {["C", "F"].map(option => (
                 <button key={option} type="button" aria-pressed={unit === option}
@@ -462,12 +487,12 @@ export default function App() {
 
         {weather ? (
           <>
-            <InsightBanner weather={weather} unit={unit} windUnit={settings.windUnit} />
-            <Nowcast weather={weather} />
+            {showAll && <InsightBanner weather={weather} unit={unit} windUnit={settings.windUnit} />}
+            {showAll && <Nowcast weather={weather} />}
             <HourlyForecast weather={weather} unit={unit} />
-            <HourlyChart weather={weather} unit={unit} windUnit={settings.windUnit} lang={settings.lang} />
-            <TimeScrubber weather={weather} unit={unit} windUnit={settings.windUnit}
-              value={scrub} onChange={setScrub} />
+            {showAll && <HourlyChart weather={weather} unit={unit} windUnit={settings.windUnit} lang={settings.lang} />}
+            {showAll && <TimeScrubber weather={weather} unit={unit} windUnit={settings.windUnit}
+              value={scrub} onChange={setScrub} />}
           </>
         ) : loading ? <LoadingIndicator /> : (
           <p className="forecast-unavailable">Hourly forecast unavailable</p>
@@ -478,9 +503,9 @@ export default function App() {
             windUnit={settings.windUnit} />
         </ForecastSection>
 
-        <ForecastSection title={t(settings.lang, "goodDayFor")} weather={weather} loading={loading}>
+        {showAll && <ForecastSection title={t(settings.lang, "goodDayFor")} weather={weather} loading={loading}>
           <ActivityScores weather={weather} />
-        </ForecastSection>
+        </ForecastSection>}
 
         <ForecastSection
           title={settings.outlookDays === 14 ? t(settings.lang, "next14") : t(settings.lang, "thisWeek")}
@@ -489,16 +514,16 @@ export default function App() {
             outlookDays={settings.outlookDays} />
         </ForecastSection>
 
-        <ForecastSection title={t(settings.lang, "radar")} weather={weather} loading={loading}>
+        {showAll && <ForecastSection title={t(settings.lang, "radar")} weather={weather} loading={loading}>
           <RadarMap location={result?.location || location} timezone={weather?.timezone}
             lang={settings.lang} animations={settings.animations} />
-        </ForecastSection>
+        </ForecastSection>}
 
-        <ForecastSection title={t(settings.lang, "planAhead")} weather={weather} loading={loading}>
+        {showAll && <ForecastSection title={t(settings.lang, "planAhead")} weather={weather} loading={loading}>
           <PlannerCards weather={weather} unit={unit} lang={settings.lang} />
-        </ForecastSection>
+        </ForecastSection>}
 
-        {weather && (
+        {showAll && weather && (
           <ComparePlaces favorites={favorites} currentPlace={result.location}
             unit={unit} onSelect={chooseLocation} />
         )}
