@@ -1,6 +1,7 @@
 // Open-Meteo is keyless for personal/non-commercial use. Convert the WMO
 // response into the original app's weather structure to preserve its UI.
 import { normalizeRadarFrames } from "../utils/radar.js";
+import { getMarine, getElevation, getModelComparison, getEnsemble, getKpIndex, getRiverDischarge } from "./extrasApi.js";
 
 const FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast";
 const GEOCODING_ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search";
@@ -332,8 +333,6 @@ export default async function getWeather(lon, lat, signal, { extras = true } = {
   weather.extras = null;
   if (extras) {
     // Batch-3 extras in parallel, each non-fatal (card hides on failure).
-    const { getMarine, getElevation, getModelComparison, getEnsemble,
-      getKpIndex, getRiverDischarge } = await import("./extrasApi.js");
     const settle = promise => promise.catch(() => null);
     const [marine, elevation, models, ensemble, kp, river] = await Promise.all([
       settle(getMarine(lon, lat, signal)),

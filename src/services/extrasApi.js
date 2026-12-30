@@ -3,6 +3,8 @@
 // All endpoints verified live for London, ON (marine also Halifax /
 // Vancouver, where London correctly returns nulls and the card hides).
 
+import { ensembleBand } from "../utils/derived.js";
+
 const MARINE_ENDPOINT = "https://marine-api.open-meteo.com/v1/marine";
 const ELEVATION_ENDPOINT = "https://api.open-meteo.com/v1/elevation";
 const FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast";
@@ -96,7 +98,6 @@ export async function getModelComparison(lon, lat, nowDt, signal) {
 }
 
 export async function getEnsemble(lon, lat, nowDt, signal) {
-  const { ensembleBand } = await import("../utils/derived.js");
   const data = await getJSON(`${ENSEMBLE_ENDPOINT}?${params({
     latitude: lat.toFixed(4), longitude: lon.toFixed(4),
     hourly: "temperature_2m", models: "gfs_seamless",

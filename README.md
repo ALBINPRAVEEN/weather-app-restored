@@ -35,6 +35,13 @@ A responsive React dashboard with current conditions, a precipitation nowcast, h
 - Scores & calculators: drone, ski/snow, beach and fishing scores; solar-yield estimate (panel kW input), rain-barrel catchment (roof m²), UV burn-time by skin type, heating/cooling degree days, black-ice/fog road risks, heat/cold exposure guidance, sun azimuth/elevation/shadow length, moon calendar
 - Explore & plan: historical day explorer and climate month summary from the archive (month cached), trip planner (destination forecast at arrival), commute best-departure window
 - Radar layer toggle: precipitation / satellite infrared (satellite button disabled with an honest note when RainViewer has no frames)
+- Module layout customization: show/hide + reorder every All-features module, presets (Everything / Essentials / Outdoors / Data nerd) + reset, persisted; Simple view remains the master switch
+- AMOLED theme, high-contrast, larger text, colorblind-safe chart palette, glass intensity / card radius / font-size sliders
+- Command palette (Ctrl/⌘+K) and shortcuts help (`?`): view toggle, theme/language cycling, exports, kiosk, search and more
+- Fullscreen kiosk/clock screensaver (`?kiosk=1` or header button, Esc to exit), live tab title + dynamic temperature favicon, swipe between favorite cities, pull-to-refresh
+- Export forecast CSV/JSON and calendar .ics (golden hour, best window, rain window); settings export/import/reset JSON
+- 12/24-hour and date-format settings, per-metric units (pressure hPa/inHg, precipitation mm/inches, visibility km/miles)
+- World-clock strip for favorite places, time-of-day greeting, print stylesheet
 - UI language toggle: English / Français / Malayalam for headings, buttons and settings (API weather descriptions stay in English)
 
 ## Getting started
