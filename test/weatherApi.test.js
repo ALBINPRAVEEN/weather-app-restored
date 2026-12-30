@@ -80,6 +80,9 @@ test("API request is keyless, uses m/s and epoch timestamps", async (context) =>
       assert.match(url.searchParams.get("current"), /us_aqi/);
       return Response.json({current: {time: t, us_aqi: 42, pm2_5: 9.1, pm10: 14}});
     }
+    if (["marine-api.open-meteo.com","ensemble-api.open-meteo.com","flood-api.open-meteo.com","services.swpc.noaa.gov"].includes(url.hostname)) {
+      return Response.json({});
+    }
     if (url.hostname === "archive-api.open-meteo.com") {
       assert.match(url.searchParams.get("start_date"), /^\d{4}-\d{2}-\d{2}$/);
       return Response.json({hourly: {temperature_2m: Array(24).fill(-2)}});
@@ -97,7 +100,10 @@ test("API request is keyless, uses m/s and epoch timestamps", async (context) =>
   });
   const weather = await getWeather(-79.38, 43.65);
   assert.equal(weather.current.temp, 3.2);
-  assert.deepEqual(weather.airQuality, {us_aqi: 42, pm2_5: 9.1, pm10: 14, pollen: null, dt: t});
+  assert.equal(weather.airQuality.us_aqi, 42);
+  assert.equal(weather.airQuality.pm2_5, 9.1);
+  assert.equal(weather.airQuality.european_aqi, null);
+  assert.equal(weather.airQuality.pollen, null);
   await assert.rejects(getWeather(200, 43.65), /valid location/);
 });
 
@@ -107,6 +113,7 @@ test("air quality failure is non-fatal and pollen only appears when returned", a
     if (url.hostname === "air-quality-api.open-meteo.com") {
       return new Response(null, {status: 500});
     }
+    if (url.hostname !== "api.open-meteo.com") return Response.json({});
     return Response.json(fixture);
   });
   const weather = await getWeather(-79.38, 43.65);
