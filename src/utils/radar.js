@@ -26,6 +26,15 @@ export function radarTileUrl(host, framePath, z, x, y) {
   return `${host}${framePath}/256/${z}/${wrappedX}/${y}/2/1_1.png`;
 }
 
+/** RainViewer satellite infrared tile URL. */
+export function satelliteTileUrl(host, framePath, z, x, y) {
+  if (!host || !framePath) return null;
+  const max = 2 ** z;
+  const wrappedX = ((x % max) + max) % max;
+  if (y < 0 || y >= max) return null;
+  return `${host}${framePath}/256/${z}/${wrappedX}/${y}/0/0_0.png`;
+}
+
 /** Normalize the RainViewer weather-maps.json response. */
 export function normalizeRadarFrames(data) {
   const host = typeof data?.host === "string" && data.host.startsWith("https://")
@@ -38,5 +47,8 @@ export function normalizeRadarFrames(data) {
   frames.forEach((frame, i) => {
     frame.forecast = i >= frames.length - nowcastCount && nowcastCount > 0;
   });
-  return host && frames.length ? { host, frames } : null;
+  const satellite = (data?.satellite?.infrared || [])
+    .filter(f => Number.isFinite(f?.time) && typeof f?.path === "string")
+    .map(f => ({ time: f.time, path: f.path, forecast: false }));
+  return host && frames.length ? { host, frames, satellite } : null;
 }

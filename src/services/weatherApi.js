@@ -98,6 +98,13 @@ export function normalizeWeather(data) {
         shortwave: numeric(hourly.shortwave_radiation?.[index]),
         soil_temp: numeric(hourly.soil_temperature_0cm?.[index]),
         soil_moisture: numeric(hourly.soil_moisture_0_to_1cm?.[index]),
+        cloud_low: numeric(hourly.cloud_cover_low?.[index]),
+        cloud_mid: numeric(hourly.cloud_cover_mid?.[index]),
+        cloud_high: numeric(hourly.cloud_cover_high?.[index]),
+        snow_depth: numeric(hourly.snow_depth?.[index]),
+        freezing_level: numeric(hourly.freezing_level_height?.[index]),
+        cape: numeric(hourly.cape?.[index]),
+        lifted_index: numeric(hourly.lifted_index?.[index]),
         is_day: hourly.is_day?.[index],
         weather: [weatherCondition(hourly.weather_code?.[index], hourly.is_day?.[index] !== 0)],
       };
@@ -130,6 +137,10 @@ export function normalizeWeather(data) {
     sunshine_duration: numeric(daily.sunshine_duration?.[index]),
     shortwave_sum: numeric(daily.shortwave_radiation_sum?.[index]),
     evapotranspiration: numeric(daily.et0_fao_evapotranspiration?.[index]),
+    daylight_duration: numeric(daily.daylight_duration?.[index]),
+    precip_hours: numeric(daily.precipitation_hours?.[index]),
+    uv_clear_sky_max: numeric(daily.uv_index_clear_sky_max?.[index]),
+    wind_direction_dominant: numeric(daily.wind_direction_10m_dominant?.[index]),
     weather: [weatherCondition(daily.weather_code?.[index])],
     };
   });
@@ -151,6 +162,21 @@ export function normalizeWeather(data) {
       soil_temp: numeric(hourly.soil_temperature_0cm?.[currentHourIndex]),
       soil_moisture: numeric(hourly.soil_moisture_0_to_1cm?.[currentHourIndex]),
       shortwave: numeric(hourly.shortwave_radiation?.[currentHourIndex]),
+      cloud_low: numeric(hourly.cloud_cover_low?.[currentHourIndex]),
+      cloud_mid: numeric(hourly.cloud_cover_mid?.[currentHourIndex]),
+      cloud_high: numeric(hourly.cloud_cover_high?.[currentHourIndex]),
+      snow_depth: numeric(hourly.snow_depth?.[currentHourIndex]),
+      freezing_level: numeric(hourly.freezing_level_height?.[currentHourIndex]),
+      cape: numeric(hourly.cape?.[currentHourIndex]),
+      lifted_index: numeric(hourly.lifted_index?.[currentHourIndex]),
+      boundary_layer: numeric(hourly.boundary_layer_height?.[currentHourIndex]),
+      vpd: numeric(hourly.vapour_pressure_deficit?.[currentHourIndex]),
+      direct_radiation: numeric(hourly.direct_radiation?.[currentHourIndex]),
+      diffuse_radiation: numeric(hourly.diffuse_radiation?.[currentHourIndex]),
+      soil_temp_6: numeric(hourly.soil_temperature_6cm?.[currentHourIndex]),
+      soil_temp_18: numeric(hourly.soil_temperature_18cm?.[currentHourIndex]),
+      soil_moisture_1_3: numeric(hourly.soil_moisture_1_to_3cm?.[currentHourIndex]),
+      soil_moisture_3_9: numeric(hourly.soil_moisture_3_to_9cm?.[currentHourIndex]),
       visibility: numeric(hourly.visibility?.[currentHourIndex]),
       uvi: numeric(hourly.uv_index?.[currentHourIndex]),
       sunrise: numeric(daily.sunrise?.[todayIndex]),
@@ -215,8 +241,33 @@ export function normalizeAirQuality(data) {
     "mugwort_pollen", "olive_pollen", "ragweed_pollen"]) {
     if (Number.isFinite(current[key])) pollen[key.replace("_pollen", "")] = current[key];
   }
+  // Pollen peak over the next 24h from hourly series, when present.
+  let pollenPeak = null;
+  const hourlyPollen = data?.hourly;
+  if (hourlyPollen?.time?.length) {
+    const start = Math.max(0, hourlyPollen.time.findIndex(t => t >= (current.time ?? 0)));
+    for (const key of Object.keys(hourlyPollen)) {
+      if (!key.endsWith("_pollen")) continue;
+      const values = hourlyPollen[key].slice(start, start + 24).filter(Number.isFinite);
+      if (values.length) {
+        const peak = Math.max(...values);
+        if (!pollenPeak || peak > pollenPeak.value) {
+          pollenPeak = { species: key.replace("_pollen", ""), value: Math.round(peak) };
+        }
+      }
+    }
+  }
   return {
     us_aqi: numeric(current.us_aqi),
+    european_aqi: numeric(current.european_aqi),
+    carbon_monoxide: numeric(current.carbon_monoxide),
+    nitrogen_dioxide: numeric(current.nitrogen_dioxide),
+    sulphur_dioxide: numeric(current.sulphur_dioxide),
+    ozone: numeric(current.ozone),
+    dust: numeric(current.dust),
+    aerosol_optical_depth: numeric(current.aerosol_optical_depth),
+    ammonia: numeric(current.ammonia),
+    pollenPeak,
     pm2_5: numeric(current.pm2_5),
     pm10: numeric(current.pm10),
     pollen: Object.keys(pollen).length ? pollen : null,
@@ -227,7 +278,8 @@ export function normalizeAirQuality(data) {
 export async function getAirQuality(lon, lat, signal) {
   const data = await getJSON(urlWithParams(AIR_QUALITY_ENDPOINT, {
     latitude: lat.toFixed(4), longitude: lon.toFixed(4),
-    current: "us_aqi,pm2_5,pm10,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen",
+    current: "us_aqi,european_aqi,pm2_5,pm10,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,dust,aerosol_optical_depth,ammonia,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen",
+    hourly: "alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen",
     timezone: "auto", timeformat: "unixtime",
   }), signal);
   return normalizeAirQuality(data);
@@ -270,13 +322,30 @@ export default async function getWeather(lon, lat, signal, { extras = true } = {
   const data = await getJSON(urlWithParams(FORECAST_ENDPOINT, {
     latitude: lat.toFixed(4), longitude: lon.toFixed(4),
     current: "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code,cloud_cover,surface_pressure,is_day",
-    hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,rain,snowfall,dew_point_2m,relative_humidity_2m,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,weather_code,is_day,uv_index,shortwave_radiation,soil_temperature_0cm,soil_moisture_0_to_1cm",
+    hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,rain,snowfall,dew_point_2m,relative_humidity_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,weather_code,is_day,uv_index,shortwave_radiation,direct_radiation,diffuse_radiation,snow_depth,freezing_level_height,cape,lifted_index,boundary_layer_height,vapour_pressure_deficit,soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,soil_moisture_3_to_9cm",
     minutely_15: "precipitation,rain,snowfall,weather_code",
-    daily: "weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,uv_index_max,wind_gusts_10m_max,sunrise,sunset,sunshine_duration,shortwave_radiation_sum,et0_fao_evapotranspiration",
+    daily: "weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,precipitation_hours,uv_index_max,uv_index_clear_sky_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset,sunshine_duration,daylight_duration,shortwave_radiation_sum,et0_fao_evapotranspiration",
     timezone: "auto", wind_speed_unit: "ms", timeformat: "unixtime", forecast_days: "14", past_days: "2",
   }), signal);
   const weather = normalizeWeather(data);
   weather.airQuality = await airQualityPromise;
+  weather.extras = null;
+  if (extras) {
+    // Batch-3 extras in parallel, each non-fatal (card hides on failure).
+    const { getMarine, getElevation, getModelComparison, getEnsemble,
+      getKpIndex, getRiverDischarge } = await import("./extrasApi.js");
+    const settle = promise => promise.catch(() => null);
+    const [marine, elevation, models, ensemble, kp, river] = await Promise.all([
+      settle(getMarine(lon, lat, signal)),
+      settle(getElevation(lon, lat, signal)),
+      settle(getModelComparison(lon, lat, weather.current.dt, signal)),
+      settle(getEnsemble(lon, lat, weather.current.dt, signal)),
+      settle(getKpIndex(signal)),
+      settle(getRiverDischarge(lon, lat, signal)),
+    ]);
+    if (signal?.aborted) throw new Error("aborted");
+    weather.extras = { marine, elevation, models, ensemble, kp, river };
+  }
   // Last-year comparison rides along too, never fatal.
   try {
     const lastYear = extras

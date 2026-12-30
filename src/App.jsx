@@ -19,6 +19,10 @@ import LoadingIndicator from "./components/LoadingIndicator.jsx";
 import WeatherFooter from "./components/WeatherFooter.jsx";
 import RadarMap from "./components/RadarMap.jsx";
 import PlannerCards, { HistoryChips } from "./components/PlannerCards.jsx";
+import AtmosphereCards from "./components/AtmosphereCards.jsx";
+import ModelAgreement from "./components/ModelAgreement.jsx";
+import Calculators from "./components/Calculators.jsx";
+import ExplorePlanner from "./components/ExplorePlanner.jsx";
 import { buildInsights } from "./utils/insights.js";
 import { buildDeepLink, embedCode, parseDeepLink } from "./utils/deepLink.js";
 import { t } from "./utils/i18n.js";
@@ -56,6 +60,11 @@ function loadSettings() {
     notifications: saved.notifications === true,
     lang: ["en", "fr", "ml"].includes(saved.lang) ? saved.lang : "en",
     viewMode: ["simple", "all"].includes(saved.viewMode) ? saved.viewMode : null,
+    calc: {
+      panelKw: Number.isFinite(saved.calc?.panelKw) && saved.calc.panelKw > 0 ? saved.calc.panelKw : 5,
+      roofM2: Number.isFinite(saved.calc?.roofM2) && saved.calc.roofM2 > 0 ? saved.calc.roofM2 : 100,
+      skinType: [1,2,3,4,5,6].includes(saved.calc?.skinType) ? saved.calc.skinType : 3,
+    },
     alerts: {
       tempBelow: Number.isFinite(saved.alerts?.tempBelow) ? saved.alerts.tempBelow : null,
       tempAbove: Number.isFinite(saved.alerts?.tempAbove) ? saved.alerts.tempAbove : null,
@@ -521,6 +530,27 @@ export default function App() {
 
         {showAll && <ForecastSection title={t(settings.lang, "planAhead")} weather={weather} loading={loading}>
           <PlannerCards weather={weather} unit={unit} lang={settings.lang} />
+        </ForecastSection>}
+
+        {showAll && <ForecastSection title={t(settings.lang, "atmosphere")} weather={weather} loading={loading}>
+          <AtmosphereCards weather={weather} location={result?.location || location} unit={unit} />
+        </ForecastSection>}
+
+        {showAll && weather && (
+          <section aria-label={t(settings.lang, "models")}>
+            <h2 className="heading">{t(settings.lang, "models")}</h2>
+            <ModelAgreement weather={weather} unit={unit} />
+          </section>
+        )}
+
+        {showAll && <ForecastSection title={t(settings.lang, "calculators")} weather={weather} loading={loading}>
+          <Calculators weather={weather} location={result?.location || location} unit={unit}
+            calc={settings.calc}
+            onCalcChange={calc => setSettings(prev => ({ ...prev, calc }))} />
+        </ForecastSection>}
+
+        {showAll && <ForecastSection title={t(settings.lang, "explore")} weather={weather} loading={loading}>
+          <ExplorePlanner weather={weather} location={result?.location || location} unit={unit} />
         </ForecastSection>}
 
         {showAll && weather && (
