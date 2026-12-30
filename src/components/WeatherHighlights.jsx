@@ -4,6 +4,7 @@ import {
   weatherIcon, windDirectionLabel,
 } from "../utils/formatWeather.js";
 import { goldenHours, moonPhase } from "../utils/astro.js";
+import { humidex, windChill } from "../utils/comfort.js";
 
 function Gauge({ percent, label }) {
   const value = clampPercent(percent);
@@ -104,6 +105,8 @@ export default function WeatherHighlights({ weather, isDark, unit, windUnit }) {
   const { current, timezone, airQuality } = weather;
   const direction = windDirectionLabel(current.wind_direction);
   const moon = moonPhase(current.dt);
+  const hum = humidex(current.temp, current.dew_point);
+  const chill = windChill(current.temp, current.wind_speed);
   const golden = goldenHours(current.sunrise, current.sunset);
   const uv = current.uvi;
 
@@ -145,6 +148,19 @@ export default function WeatherHighlights({ weather, isDark, unit, windUnit }) {
           <span className="uv-marker" style={{ left: `${clampPercent(Number.isFinite(uv) ? (uv / 11) * 100 : 0)}%` }} />
         </div>
       </Card>
+
+      {hum && (
+        <Card title="Humidex" sub={hum.category}>
+          <Value value={unit === "F" ? Math.round(hum.value * 9 / 5 + 32) : hum.value} />
+          <p className="h-sub">Feels-like heat with humidity (Environment Canada)</p>
+        </Card>
+      )}
+      {chill && (
+        <Card title="Wind chill" sub={chill.category}>
+          <Value value={formatTemperature(chill.value, unit)} unit={`°${unit}`} />
+          <p className="h-sub">Exposed-skin cooling from wind (Environment Canada)</p>
+        </Card>
+      )}
 
       <Card title="Clouds" icon="clouds">
         <Value value={formatNumber(current.clouds)} unit="%" />
