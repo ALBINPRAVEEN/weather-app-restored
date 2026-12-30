@@ -142,7 +142,7 @@ export default function HourlyChart({ weather, unit, windUnit = "km/h", lang = "
         </svg>
         {activeHour && (
           <div className="chart-tooltip" role="status"
-            style={{ left: `${(x(active) / W) * 100}%` }}>
+            style={{ left: `clamp(76px, ${(x(active) / W) * 100}%, calc(100% - 76px))` }}>
             <strong>{formatLocalTime(activeHour.dt, weather.timezone)}</strong>
             <span>{metricDef.format(activeHour)} · {activeHour.weather[0].description}</span>
             <span>
