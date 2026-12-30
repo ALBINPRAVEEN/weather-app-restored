@@ -80,12 +80,19 @@ test("API request is keyless, uses m/s and epoch timestamps", async (context) =>
       assert.match(url.searchParams.get("current"), /us_aqi/);
       return Response.json({current: {time: t, us_aqi: 42, pm2_5: 9.1, pm10: 14}});
     }
+    if (url.hostname === "archive-api.open-meteo.com") {
+      assert.match(url.searchParams.get("start_date"), /^\d{4}-\d{2}-\d{2}$/);
+      return Response.json({hourly: {temperature_2m: Array(24).fill(-2)}});
+    }
     assert.equal(url.hostname, "api.open-meteo.com");
     assert.equal(url.searchParams.get("wind_speed_unit"), "ms");
     assert.equal(url.searchParams.get("forecast_days"), "14");
     assert.match(url.searchParams.get("hourly"), /precipitation_probability/);
     assert.match(url.searchParams.get("minutely_15"), /precipitation/);
     assert.match(url.searchParams.get("daily"), /uv_index_max/);
+    assert.equal(url.searchParams.get("past_days"), "2");
+    assert.match(url.searchParams.get("hourly"), /soil_temperature_0cm/);
+    assert.match(url.searchParams.get("daily"), /sunshine_duration/);
     return Response.json(fixture);
   });
   const weather = await getWeather(-79.38, 43.65);

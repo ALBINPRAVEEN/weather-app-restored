@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { searchPlaces } from "../services/weatherApi.js";
 import geoCoords from "../utils/geolocation.js";
+import { t } from "../utils/i18n.js";
 
-export default function LocationSearch({ onSelect, inputRef }) {
+export default function LocationSearch({ onSelect, inputRef, lang = "en" }) {
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState([]);
   const [open, setOpen] = useState(false);
@@ -67,7 +68,7 @@ export default function LocationSearch({ onSelect, inputRef }) {
           role="combobox" aria-expanded={open && places.length > 0}
           aria-controls="place-search-results"
           aria-activedescendant={activeIndex >= 0 && places[activeIndex] ? `place-option-${places[activeIndex].id}` : undefined}
-          placeholder="Search for places ..."
+          placeholder={t(lang, "searchPlaceholder")}
           onFocus={() => { if (query.trim().length >= 2) setOpen(true); }}
           onChange={e => { setQuery(e.target.value); setOpen(true); setActiveIndex(-1); }}
           onKeyDown={e => {

@@ -1,8 +1,12 @@
 // Open-Meteo is keyless for personal/non-commercial use. Convert the WMO
 // response into the original app's weather structure to preserve its UI.
+import { normalizeRadarFrames } from "../utils/radar.js";
+
 const FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast";
 const GEOCODING_ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search";
 const AIR_QUALITY_ENDPOINT = "https://air-quality-api.open-meteo.com/v1/air-quality";
+const ARCHIVE_ENDPOINT = "https://archive-api.open-meteo.com/v1/archive";
+const RADAR_ENDPOINT = "https://api.rainviewer.com/public/weather-maps.json";
 
 const CODES = {
   0: ["01", "clear sky"], 1: ["02", "mainly clear"], 2: ["03", "partly cloudy"],
@@ -87,12 +91,27 @@ export function normalizeWeather(data) {
         wind_gusts: numeric(hourly.wind_gusts_10m?.[index]),
         uvi: numeric(hourly.uv_index?.[index]),
         pressure: numeric(hourly.pressure_msl?.[index]),
+        humidity: numeric(hourly.relative_humidity_2m?.[index]),
+        cloud_cover: numeric(hourly.cloud_cover?.[index]),
+        rain: numeric(hourly.rain?.[index]),
+        snowfall: numeric(hourly.snowfall?.[index]),
+        shortwave: numeric(hourly.shortwave_radiation?.[index]),
+        soil_temp: numeric(hourly.soil_temperature_0cm?.[index]),
+        soil_moisture: numeric(hourly.soil_moisture_0_to_1cm?.[index]),
         is_day: hourly.is_day?.[index],
         weather: [weatherCondition(hourly.weather_code?.[index], hourly.is_day?.[index] !== 0)],
       };
     });
 
-  const forecastDays = daily.time.map((timestamp, index) => ({
+  // With past_days, daily[0] is in the past; today is the last daily
+  // timestamp at or before now (daily times are local midnights).
+  let todayIndex = 0;
+  daily.time.forEach((timestamp, index) => {
+    if (timestamp <= current.time) todayIndex = index;
+  });
+  const forecastDays = daily.time.slice(todayIndex).map((timestamp, offset) => {
+    const index = todayIndex + offset;
+    return {
     dt: timestamp,
     temp: {
       max: numeric(daily.temperature_2m_max?.[index]),
@@ -108,8 +127,12 @@ export function normalizeWeather(data) {
     wind_gusts_max: numeric(daily.wind_gusts_10m_max?.[index]),
     sunrise: numeric(daily.sunrise?.[index]),
     sunset: numeric(daily.sunset?.[index]),
+    sunshine_duration: numeric(daily.sunshine_duration?.[index]),
+    shortwave_sum: numeric(daily.shortwave_radiation_sum?.[index]),
+    evapotranspiration: numeric(daily.et0_fao_evapotranspiration?.[index]),
     weather: [weatherCondition(daily.weather_code?.[index])],
-  }));
+    };
+  });
 
   return {
     timezone,
@@ -125,10 +148,13 @@ export function normalizeWeather(data) {
       clouds: numeric(current.cloud_cover),
       pressure: numeric(current.surface_pressure),
       dew_point: numeric(hourly.dew_point_2m?.[currentHourIndex]),
+      soil_temp: numeric(hourly.soil_temperature_0cm?.[currentHourIndex]),
+      soil_moisture: numeric(hourly.soil_moisture_0_to_1cm?.[currentHourIndex]),
+      shortwave: numeric(hourly.shortwave_radiation?.[currentHourIndex]),
       visibility: numeric(hourly.visibility?.[currentHourIndex]),
       uvi: numeric(hourly.uv_index?.[currentHourIndex]),
-      sunrise: numeric(daily.sunrise?.[0]),
-      sunset: numeric(daily.sunset?.[0]),
+      sunrise: numeric(daily.sunrise?.[todayIndex]),
+      sunset: numeric(daily.sunset?.[todayIndex]),
       is_day: current.is_day,
       // Pressure change over the last ~3 hours, from hourly pressure_msl.
       pressure_trend: (() => {
@@ -154,6 +180,24 @@ export function normalizeWeather(data) {
           .filter(slot => slot.dt >= current.time - 900)
           .slice(0, 9)
       : [],
+    // Same hour yesterday, from past_days hourly data (null if absent).
+    history: (() => {
+      const target = current.time - 86400;
+      let best = null;
+      hourly.time.forEach((timestamp, index) => {
+        const temp = numeric(hourly.temperature_2m?.[index]);
+        if (temp === null) return;
+        if (!best || Math.abs(timestamp - target) < Math.abs(best.dt - target)) {
+          best = { dt: timestamp, temp };
+        }
+      });
+      return {
+        yesterdayTemp: best && Math.abs(best.dt - target) <= 5400 ? best.temp : null,
+        yesterdayDt: best && Math.abs(best.dt - target) <= 5400 ? best.dt : null,
+        lastYearTemp: null,
+        lastYearDate: null,
+      };
+    })(),
     airQuality: null,
   };
 }
@@ -189,22 +233,62 @@ export async function getAirQuality(lon, lat, signal) {
   return normalizeAirQuality(data);
 }
 
-export default async function getWeather(lon, lat, signal) {
+/** Same calendar date last year, same local hour, from the archive API. */
+export async function getLastYearTemp(lon, lat, currentDt, timezone, signal) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", hourCycle: "h23",
+  }).formatToParts(currentDt * 1000);
+  const get = type => parts.find(part => part.type === type)?.value;
+  const year = Number(get("year")) - 1;
+  let month = get("month");
+  let day = get("day");
+  if (month === "02" && day === "29") day = "28"; // last year may not be leap
+  const date = `${year}-${month}-${day}`;
+  const hour = Math.min(23, Number(get("hour")) || 0);
+  const data = await getJSON(urlWithParams(ARCHIVE_ENDPOINT, {
+    latitude: lat.toFixed(4), longitude: lon.toFixed(4),
+    start_date: date, end_date: date,
+    hourly: "temperature_2m", timezone: "auto", timeformat: "unixtime",
+  }), signal);
+  const temp = numeric(data?.hourly?.temperature_2m?.[hour]);
+  return temp === null ? null : { temp, date };
+}
+
+/** RainViewer radar frames (past + nowcast when available). */
+export async function getRadarFrames(signal) {
+  return normalizeRadarFrames(await getJSON(RADAR_ENDPOINT, signal));
+}
+
+export default async function getWeather(lon, lat, signal, { extras = true } = {}) {
   if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     throw new Error("Enter a valid location.");
   }
   // Air quality rides along in parallel but is never fatal: a failure or a
   // region without coverage just leaves the card "unavailable".
-  const airQualityPromise = getAirQuality(lon, lat, signal).catch(() => null);
+  const airQualityPromise = extras ? getAirQuality(lon, lat, signal).catch(() => null) : Promise.resolve(null);
   const data = await getJSON(urlWithParams(FORECAST_ENDPOINT, {
     latitude: lat.toFixed(4), longitude: lon.toFixed(4),
     current: "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code,cloud_cover,surface_pressure,is_day",
-    hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,dew_point_2m,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,weather_code,is_day,uv_index",
+    hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,rain,snowfall,dew_point_2m,relative_humidity_2m,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,weather_code,is_day,uv_index,shortwave_radiation,soil_temperature_0cm,soil_moisture_0_to_1cm",
     minutely_15: "precipitation,rain,snowfall,weather_code",
-    daily: "weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,uv_index_max,wind_gusts_10m_max,sunrise,sunset",
-    timezone: "auto", wind_speed_unit: "ms", timeformat: "unixtime", forecast_days: "14",
+    daily: "weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,uv_index_max,wind_gusts_10m_max,sunrise,sunset,sunshine_duration,shortwave_radiation_sum,et0_fao_evapotranspiration",
+    timezone: "auto", wind_speed_unit: "ms", timeformat: "unixtime", forecast_days: "14", past_days: "2",
   }), signal);
   const weather = normalizeWeather(data);
   weather.airQuality = await airQualityPromise;
+  // Last-year comparison rides along too, never fatal.
+  try {
+    const lastYear = extras
+      ? await getLastYearTemp(lon, lat, weather.current.dt, weather.timezone, signal)
+      : null;
+    if (lastYear) {
+      weather.history.lastYearTemp = lastYear.temp;
+      weather.history.lastYearDate = lastYear.date;
+    }
+  } catch {
+    if (signal?.aborted) throw new Error("aborted");
+    // Archive unavailable — the chip simply doesn't show.
+  }
   return weather;
 }

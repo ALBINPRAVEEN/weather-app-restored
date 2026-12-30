@@ -21,6 +21,16 @@ A responsive React dashboard with current conditions, a precipitation nowcast, h
 - PWA: web app manifest + app-shell service worker (respects the `/weather/` subpath build); last successful forecast cached and shown labeled stale if a load fails/offline
 - Keyboard shortcuts: `/` focuses search, `r` refreshes
 - Original weather icon assets served locally
+- **Simple / All features** button in the header (shortcut `v`, deep link `?view=simple|all`, persisted): Simple is the clean original dashboard with extras hidden and extra API calls skipped; All features shows every module. New visitors start in Simple, your saved choice wins on return
+- Animated precipitation radar map (RainViewer frames over OpenStreetMap tiles, play/pause/scrub/zoom, attribution shown; graceful message if radar is down)
+- Compared-to chips: same hour yesterday (past-days data) and same date last year (Open-Meteo archive), shown only when the data exists
+- Canadian comfort: Environment Canada humidex and wind chill cards, shown only inside their valid ranges
+- Plan ahead: best 2-hour outdoor window today/tomorrow with reasons, stargazing score for tonight, photography golden/blue-hour windows, solar & garden (sunshine, solar energy, soil temperature/moisture, evapotranspiration), rain/snow totals for 24/48h with a frost heads-up
+- Chart metric tabs: temperature, precipitation, wind, humidity, UV and pressure for the next 24 hours
+- Deep links: the view (place, unit, theme, language) syncs to the URL for sharing/bookmarking; `?embed=1` renders a compact widget and the header can copy an embed snippet
+- Voice readout of the forecast (speech synthesis, stop on second tap), PWA install button when the browser offers it
+- Custom alert thresholds in Settings (temperature below/above, rain chance) notified while the app is open, on top of the rain/snow alerts
+- UI language toggle: English / Français / Malayalam for headings, buttons and settings (API weather descriptions stay in English)
 
 ## Getting started
 
@@ -70,4 +80,4 @@ For a static site hosted under a subdirectory, run `WEATHER_BASE=/weather/ npm r
 
 ## Weather data and privacy
 
-Weather, air quality and geocoding are provided by [Open-Meteo](https://open-meteo.com/). The keyless service has [usage limits and terms](https://open-meteo.com/en/terms). City searches and selected coordinates are sent to Open-Meteo; location permission is requested only after pressing the location button, and notification permission only after opting in under Settings. Favorites, recents, preferences and the last forecast are stored only in your browser's `localStorage`. The original Google Fonts and Font Awesome styles are loaded from their respective CDNs. Forecasts are estimates, not official severe-weather alerts; moon phase and golden-hour times are approximations.
+Weather, air quality, archive and geocoding are provided by [Open-Meteo](https://open-meteo.com/); radar frames by [RainViewer](https://www.rainviewer.com/) over [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles. The keyless service has [usage limits and terms](https://open-meteo.com/en/terms). City searches and selected coordinates are sent to Open-Meteo; location permission is requested only after pressing the location button, and notification permission only after opting in under Settings. Favorites, recents, preferences and the last forecast are stored only in your browser's `localStorage`. The original Google Fonts and Font Awesome styles are loaded from their respective CDNs. Forecasts are estimates, not official severe-weather alerts; moon phase, golden/blue-hour times, activity/stargazing scores and best-window picks are transparent approximations derived from the forecast.
