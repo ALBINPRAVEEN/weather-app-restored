@@ -19,11 +19,22 @@ import LoadingIndicator from "./components/LoadingIndicator.jsx";
 import WeatherFooter from "./components/WeatherFooter.jsx";
 import RadarMap from "./components/RadarMap.jsx";
 import PlannerCards, { HistoryChips } from "./components/PlannerCards.jsx";
+import AtmosphereCards from "./components/AtmosphereCards.jsx";
+import ModelAgreement from "./components/ModelAgreement.jsx";
+import Calculators from "./components/Calculators.jsx";
+import ExplorePlanner from "./components/ExplorePlanner.jsx";
+import CommandPalette, { ShortcutsHelp } from "./components/CommandPalette.jsx";
+import { KioskMode, WorldClock } from "./components/KioskWorldClock.jsx";
+import { sanitizeLayout } from "./utils/modules.js";
+import { calendarICS, downloadText, forecastCSV, forecastJSON, greeting }
+  from "./utils/exporters.js";
+import { bestWindow } from "./utils/planner.js";
+import { goldenHours } from "./utils/astro.js";
 import { buildInsights } from "./utils/insights.js";
 import { buildDeepLink, embedCode, parseDeepLink } from "./utils/deepLink.js";
 import { t } from "./utils/i18n.js";
 import { isModuleVisible, resolveViewMode } from "./utils/viewMode.js";
-import { skyKind, twilightPhase, WIND_UNITS } from "./utils/formatWeather.js";
+import { formatTemperature, setDateFormat, setTimeFormat, skyKind, twilightPhase, WIND_UNITS } from "./utils/formatWeather.js";
 import {
   isFavorite, isValidPlace, loadJSON, placeKey, sanitizePlaces,
   saveJSON, toggleFavorite, upsertRecent,
@@ -46,7 +57,7 @@ function ForecastSection({ title, weather, loading, children }) {
 function loadSettings() {
   const saved = loadJSON("settings", {});
   return {
-    theme: ["auto", "light", "dark"].includes(saved.theme) ? saved.theme : DEFAULT_THEME,
+    theme: ["auto", "light", "dark", "amoled"].includes(saved.theme) ? saved.theme : DEFAULT_THEME,
     windUnit: WIND_UNITS.includes(saved.windUnit) ? saved.windUnit : DEFAULT_WIND_UNIT,
     outlookDays: saved.outlookDays === 14 ? 14 : 7,
     density: saved.density === "compact" ? "compact" : "comfortable",
@@ -56,6 +67,25 @@ function loadSettings() {
     notifications: saved.notifications === true,
     lang: ["en", "fr", "ml"].includes(saved.lang) ? saved.lang : "en",
     viewMode: ["simple", "all"].includes(saved.viewMode) ? saved.viewMode : null,
+    calc: {
+      panelKw: Number.isFinite(saved.calc?.panelKw) && saved.calc.panelKw > 0 ? saved.calc.panelKw : 5,
+      roofM2: Number.isFinite(saved.calc?.roofM2) && saved.calc.roofM2 > 0 ? saved.calc.roofM2 : 100,
+      skinType: [1,2,3,4,5,6].includes(saved.calc?.skinType) ? saved.calc.skinType : 3,
+    },
+    layout: sanitizeLayout(saved.layout),
+    highContrast: saved.highContrast === true,
+    largeText: saved.largeText === true,
+    colorblind: saved.colorblind === true,
+    glass: Number.isFinite(saved.glass) ? Math.min(100, Math.max(0, saved.glass)) : 82,
+    radius: Number.isFinite(saved.radius) ? Math.min(32, Math.max(0, saved.radius)) : 20,
+    fontScale: Number.isFinite(saved.fontScale) ? Math.min(125, Math.max(85, saved.fontScale)) : 100,
+    timeFormat: saved.timeFormat === "24h" ? "24h" : "12h",
+    dateFormat: ["short", "long", "iso"].includes(saved.dateFormat) ? saved.dateFormat : "short",
+    metricUnits: {
+      pressure: saved.metricUnits?.pressure === "inHg" ? "inHg" : "hPa",
+      precip: saved.metricUnits?.precip === "in" ? "in" : "mm",
+      visibility: saved.metricUnits?.visibility === "mi" ? "mi" : "km",
+    },
     alerts: {
       tempBelow: Number.isFinite(saved.alerts?.tempBelow) ? saved.alerts.tempBelow : null,
       tempAbove: Number.isFinite(saved.alerts?.tempAbove) ? saved.alerts.tempAbove : null,
@@ -76,6 +106,12 @@ export default function App() {
       viewMode: resolveViewMode({ deepLinkView: deepLink.view, savedView: loaded.viewMode }) };
   });
   const [speaking, setSpeaking] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [kiosk, setKiosk] = useState(
+    () => new URLSearchParams(window.location.search).get("kiosk") === "1");
+  const [pullDistance, setPullDistance] = useState(0);
+  const touchRef = useRef(null);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [favorites, setFavorites] = useState(() => sanitizePlaces(loadJSON("favorites", []), 12));
   const [recents, setRecents] = useState(() => sanitizePlaces(loadJSON("recents", []), 6));
@@ -115,6 +151,33 @@ export default function App() {
   }, [result?.location, location, unit, settings.theme, settings.lang, settings.viewMode, deepLink.embed]);
 
   useEffect(() => { document.documentElement.lang = settings.lang; }, [settings.lang]);
+  useEffect(() => { setTimeFormat(settings.timeFormat); }, [settings.timeFormat]);
+  useEffect(() => { setDateFormat(settings.dateFormat); }, [settings.dateFormat]);
+
+  // Live tab title + dynamic favicon with temperature.
+  useEffect(() => {
+    if (!weather || !result?.location) return;
+    const temp = formatTemperature(weather.current.temp, unit);
+    document.title = `${temp}°${unit} ${result.location.name} — Weather`;
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 64; canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = settings.accent;
+      ctx.beginPath(); ctx.arc(32, 32, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 26px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`${temp}°`, 32, 34);
+      let link = document.querySelector("link[rel='icon']");
+      if (!link) {
+        link = document.createElement("link");
+        link.rel = "icon";
+        document.head.appendChild(link);
+      }
+      link.href = canvas.toDataURL("image/png");
+    } catch { /* favicon is cosmetic */ }
+  }, [weather, result?.location, unit, settings.accent]);
 
   // PWA install prompt (only shown when the browser offers it).
   useEffect(() => {
@@ -170,6 +233,11 @@ export default function App() {
   // Keyboard shortcuts: "/" focuses search, "r" refreshes (not while typing).
   useEffect(() => {
     function onKey(event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen(open => !open);
+        return;
+      }
       const target = event.target;
       const typing = target instanceof HTMLElement &&
         (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
@@ -180,6 +248,8 @@ export default function App() {
         searchRef.current?.select();
       } else if (event.key.toLowerCase() === "r") {
         refresh();
+      } else if (event.key === "?") {
+        setHelpOpen(true);
       } else if (event.key.toLowerCase() === "v") {
         setSettings(prev => ({ ...prev, viewMode: prev.viewMode === "all" ? "simple" : "all" }));
       }
@@ -237,7 +307,7 @@ export default function App() {
   } : weather;
 
   const isDay = displayWeather ? displayWeather.current.is_day !== 0 : true;
-  const isDark = settings.theme === "dark" || (settings.theme === "auto" && !isDay);
+  const isDark = settings.theme === "dark" || settings.theme === "amoled" || (settings.theme === "auto" && !isDay);
   const kind = displayWeather ? skyKind(displayWeather.current.weather[0].code) : null;
   const twilight = displayWeather
     ? twilightPhase(displayWeather.current.dt, weather.current.sunrise, weather.current.sunset)
@@ -321,6 +391,91 @@ export default function App() {
     if (choice?.outcome === "accepted") setInstallPrompt(null);
   }
 
+  function exportForecast(kind) {
+    if (!weather) return;
+    const slug = (result.location.name || "weather").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    if (kind === "csv") downloadText(`${slug}-forecast.csv`, forecastCSV(weather), "text/csv");
+    else downloadText(`${slug}-forecast.json`, forecastJSON(weather, result.location), "application/json");
+    setShareMessage(`Forecast ${kind.toUpperCase()} downloaded.`);
+  }
+
+  function exportCalendar() {
+    if (!weather) return;
+    const events = [];
+    const golden = goldenHours(weather.current.sunrise, weather.current.sunset);
+    if (golden) {
+      events.push({ title: `Golden hour — ${result.location.name}`,
+        start: golden.evening.start, end: golden.evening.end,
+        description: "Evening golden hour (approximate) via Weather Alive" });
+    }
+    const window_ = bestWindow((weather.hourly || []).slice(0, 24));
+    if (window_) {
+      events.push({ title: `Best time outside — ${result.location.name}`,
+        start: window_.start, end: window_.end,
+        description: window_.reasons.join(" · ") });
+    }
+    const wet = (weather.hourly || []).find(h =>
+      (h.precipProbability ?? 0) >= 50 || (h.precipitation ?? 0) >= 0.2);
+    if (wet) {
+      events.push({ title: `Precipitation likely — ${result.location.name}`,
+        start: wet.dt, end: wet.dt + 3600,
+        description: wet.weather[0].description });
+    }
+    downloadText("weather-events.ics", calendarICS(events), "text/calendar");
+    setShareMessage("Calendar file downloaded (golden hour / best window / rain).");
+  }
+
+  const commands = [
+    { id: "view", label: showAll ? "Switch to Simple view" : "Switch to All features",
+      hint: "v", run: () => setSettings(prev => ({ ...prev, viewMode: showAll ? "simple" : "all" })) },
+    { id: "refresh", label: "Refresh weather", hint: "r", run: refresh },
+    { id: "unit", label: `Switch to °${unit === "C" ? "F" : "C"}`, run: () => setUnit(unit === "C" ? "F" : "C") },
+    { id: "theme", label: "Cycle theme (auto/light/dark/AMOLED)",
+      run: () => setSettings(prev => ({ ...prev,
+        theme: ["auto", "light", "dark", "amoled"][
+          (["auto", "light", "dark", "amoled"].indexOf(prev.theme) + 1) % 4] })) },
+    { id: "settings", label: "Open settings", run: () => setSettingsOpen(true) },
+    { id: "kiosk", label: "Kiosk / clock mode", run: () => setKiosk(true) },
+    { id: "share", label: "Share weather summary", run: share },
+    { id: "link", label: "Copy link to this view", run: shareLink },
+    { id: "csv", label: "Export forecast CSV", run: () => exportForecast("csv") },
+    { id: "json", label: "Export forecast JSON", run: () => exportForecast("json") },
+    { id: "ics", label: "Export calendar (.ics)", run: exportCalendar },
+    { id: "voice", label: speaking ? "Stop voice readout" : "Read forecast aloud", run: toggleVoice },
+    { id: "lang", label: "Cycle language (EN/FR/Malayalam)",
+      run: () => setSettings(prev => ({ ...prev,
+        lang: ["en", "fr", "ml"][(["en", "fr", "ml"].indexOf(prev.lang) + 1) % 3] })) },
+    { id: "help", label: "Keyboard shortcuts", hint: "?", run: () => setHelpOpen(true) },
+    { id: "search", label: "Search for a place", hint: "/",
+      run: () => { searchRef.current?.focus(); searchRef.current?.select(); } },
+  ];
+
+  // Touch: swipe left/right cycles favorites; pull down at top refreshes.
+  function onTouchStart(event) {
+    const touch = event.touches[0];
+    touchRef.current = { x: touch.clientX, y: touch.clientY, scrollY: window.scrollY };
+  }
+  function onTouchMove(event) {
+    const start = touchRef.current;
+    if (!start) return;
+    const dy = event.touches[0].clientY - start.y;
+    if (start.scrollY <= 0 && dy > 0) setPullDistance(Math.min(110, dy));
+  }
+  function onTouchEnd(event) {
+    const start = touchRef.current;
+    touchRef.current = null;
+    if (pullDistance > 80) refresh();
+    setPullDistance(0);
+    if (!start || !favorites.length) return;
+    const dx = event.changedTouches[0].clientX - start.x;
+    const dy = event.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 90 || Math.abs(dy) > 60) return;
+    const currentKey = placeKey(result?.location || location);
+    const index = favorites.findIndex(f => placeKey(f) === currentKey);
+    const next = favorites[(index + (dx < 0 ? 1 : -1) + favorites.length) % favorites.length];
+    if (next) chooseLocation(next);
+  }
+
   const updatedLabel = result?.updatedAt
     ? new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" })
         .format(result.updatedAt)
@@ -345,9 +500,28 @@ export default function App() {
     <div
       className={`container${isDark ? " dark" : ""}${kind ? ` sky-kind-${kind}` : ""}` +
         `${twilight ? ` sky-${twilight}` : ""}${settings.animations ? "" : " no-anim"}` +
-        `${settings.density === "compact" ? " compact" : ""}`}
-      style={{ "--accent": settings.accent }}
+        `${settings.density === "compact" ? " compact" : ""}` +
+        `${settings.theme === "amoled" ? " amoled" : ""}` +
+        `${settings.highContrast ? " high-contrast" : ""}` +
+        `${settings.largeText ? " large-text" : ""}` +
+        `${settings.colorblind ? " colorblind" : ""}`}
+      style={{ "--accent": settings.accent,
+        "--glass-alpha": settings.glass / 100,
+        "--card-radius": `${settings.radius}px`,
+        fontSize: `${settings.fontScale}%` }}
+      onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
     >
+      {pullDistance > 12 && (
+        <p className="pull-indicator" role="status">
+          {pullDistance > 80 ? "Release to refresh" : "Pull to refresh"}
+        </p>
+      )}
+      {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
+      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
+      {kiosk && weather && (
+        <KioskMode weather={weather} location={result.location} unit={unit}
+          onExit={() => setKiosk(false)} />
+      )}
       <aside className="col-left" aria-label="Current weather">
         {settings.animations && <SkyLayer kind={kind} isDark={isDark} />}
         <LocationSearch onSelect={chooseLocation} inputRef={searchRef} lang={settings.lang} />
@@ -369,6 +543,14 @@ export default function App() {
         )}
         {showAll && weather && !previewHour && (
           <HistoryChips weather={weather} unit={unit} lang={settings.lang} />
+        )}
+        {weather && !previewHour && (
+          <p className="greeting-line">
+            {greeting(Number(new Intl.DateTimeFormat("en", {
+              timeZone: weather.timezone, hour: "numeric", hourCycle: "h23",
+            }).format(weather.current.dt * 1000)),
+              weather.current.weather[0].description)}
+          </p>
         )}
         {previewHour && (
           <p role="status" className="location-status preview-note">
@@ -450,6 +632,16 @@ export default function App() {
                 <i className="fa-solid fa-download" aria-hidden="true" />
               </button>
             )}
+            <button type="button" className="icon-button" onClick={() => setPaletteOpen(true)}
+              aria-label="Command palette" title="Command palette (Ctrl/⌘+K)">
+              <i className="fa-solid fa-terminal" aria-hidden="true" />
+            </button>
+            {showAll && (
+              <button type="button" className="icon-button" onClick={() => setKiosk(true)}
+                disabled={!weather} aria-label="Kiosk mode" title="Kiosk / clock mode">
+                <i className="fa-solid fa-expand" aria-hidden="true" />
+              </button>
+            )}
             <button type="button" className={`icon-button${settingsOpen ? " active" : ""}`}
               onClick={() => setSettingsOpen(open => !open)}
               aria-expanded={settingsOpen} aria-label={t(settings.lang, "settings")} title={t(settings.lang, "settings")}>
@@ -481,52 +673,68 @@ export default function App() {
           <SettingsPanel settings={settings} onChange={setSettings}
             notificationState={notificationState}
             onToggleNotifications={toggleNotifications}
-            installPrompt={installPrompt} onInstall={installApp} />
+            installPrompt={installPrompt} onInstall={installApp}
+            onReset={() => setSettings(prev => ({
+              ...loadSettings(), viewMode: prev.viewMode }))} />
         )}
         {shareMessage && <p role="status" className="share-message">{shareMessage}</p>}
 
-        {weather ? (
-          <>
-            {showAll && <InsightBanner weather={weather} unit={unit} windUnit={settings.windUnit} />}
-            {showAll && <Nowcast weather={weather} />}
-            <HourlyForecast weather={weather} unit={unit} />
-            {showAll && <HourlyChart weather={weather} unit={unit} windUnit={settings.windUnit} lang={settings.lang} />}
-            {showAll && <TimeScrubber weather={weather} unit={unit} windUnit={settings.windUnit}
-              value={scrub} onChange={setScrub} />}
-          </>
-        ) : loading ? <LoadingIndicator /> : (
-          <p className="forecast-unavailable">Hourly forecast unavailable</p>
-        )}
-
-        <ForecastSection title={t(settings.lang, "highlights")} weather={weather} loading={loading}>
-          <WeatherHighlights weather={weather} isDark={isDark} unit={unit}
-            windUnit={settings.windUnit} />
-        </ForecastSection>
-
-        {showAll && <ForecastSection title={t(settings.lang, "goodDayFor")} weather={weather} loading={loading}>
-          <ActivityScores weather={weather} />
-        </ForecastSection>}
-
-        <ForecastSection
-          title={settings.outlookDays === 14 ? t(settings.lang, "next14") : t(settings.lang, "thisWeek")}
-          weather={weather} loading={loading}>
-          <WeeklyForecast weather={weather} unit={unit} windUnit={settings.windUnit}
-            outlookDays={settings.outlookDays} />
-        </ForecastSection>
-
-        {showAll && <ForecastSection title={t(settings.lang, "radar")} weather={weather} loading={loading}>
-          <RadarMap location={result?.location || location} timezone={weather?.timezone}
-            lang={settings.lang} animations={settings.animations} />
-        </ForecastSection>}
-
-        {showAll && <ForecastSection title={t(settings.lang, "planAhead")} weather={weather} loading={loading}>
-          <PlannerCards weather={weather} unit={unit} lang={settings.lang} />
-        </ForecastSection>}
-
-        {showAll && weather && (
-          <ComparePlaces favorites={favorites} currentPlace={result.location}
-            unit={unit} onSelect={chooseLocation} />
-        )}
+        {(() => {
+          const section = (title, children) => (
+            <ForecastSection title={title} weather={weather} loading={loading}>
+              {children}
+            </ForecastSection>
+          );
+          const modules = {
+            insights: weather && <InsightBanner weather={weather} unit={unit} windUnit={settings.windUnit} />,
+            nowcast: weather && <Nowcast weather={weather} />,
+            hourly: weather ? <HourlyForecast weather={weather} unit={unit} />
+              : loading ? <LoadingIndicator />
+              : <p className="forecast-unavailable">Hourly forecast unavailable</p>,
+            chart: weather && <HourlyChart weather={weather} unit={unit}
+              windUnit={settings.windUnit} lang={settings.lang} />,
+            scrubber: weather && <TimeScrubber weather={weather} unit={unit}
+              windUnit={settings.windUnit} value={scrub} onChange={setScrub} />,
+            highlights: section(t(settings.lang, "highlights"),
+              <WeatherHighlights weather={weather} isDark={isDark} unit={unit}
+                windUnit={settings.windUnit} metricUnits={settings.metricUnits} />),
+            activity: section(t(settings.lang, "goodDayFor"),
+              <ActivityScores weather={weather} />),
+            week: section(
+              settings.outlookDays === 14 ? t(settings.lang, "next14") : t(settings.lang, "thisWeek"),
+              <WeeklyForecast weather={weather} unit={unit} windUnit={settings.windUnit}
+                outlookDays={settings.outlookDays} />),
+            radar: section(t(settings.lang, "radar"),
+              <RadarMap location={result?.location || location} timezone={weather?.timezone}
+                lang={settings.lang} animations={settings.animations} />),
+            planner: section(t(settings.lang, "planAhead"),
+              <PlannerCards weather={weather} unit={unit} lang={settings.lang} />),
+            atmosphere: section(t(settings.lang, "atmosphere"),
+              <AtmosphereCards weather={weather} location={result?.location || location} unit={unit} />),
+            models: weather && (
+              <section aria-label={t(settings.lang, "models")}>
+                <h2 className="heading">{t(settings.lang, "models")}</h2>
+                <ModelAgreement weather={weather} unit={unit} />
+              </section>
+            ),
+            calculators: section(t(settings.lang, "calculators"),
+              <Calculators weather={weather} location={result?.location || location} unit={unit}
+                calc={settings.calc}
+                onCalcChange={calc => setSettings(prev => ({ ...prev, calc }))} />),
+            explore: section(t(settings.lang, "explore"),
+              <ExplorePlanner weather={weather} location={result?.location || location} unit={unit} />),
+            worldclock: section("World clock",
+              <WorldClock favorites={favorites} unit={unit} onSelect={chooseLocation} />),
+            compare: weather && <ComparePlaces favorites={favorites}
+              currentPlace={result.location} unit={unit} onSelect={chooseLocation} />,
+          };
+          const layout = sanitizeLayout(settings.layout);
+          const order = showAll
+            ? layout.order.filter(id => !layout.hidden.includes(id))
+            : ["hourly", "highlights", "week"].filter(id => visible(id));
+          return order.map(id => modules[id]
+            ? <div key={id} id={`module-${id}`}>{modules[id]}</div> : null);
+        })()}
 
         <WeatherFooter />
       </main>

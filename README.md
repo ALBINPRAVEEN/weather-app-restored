@@ -1,5 +1,7 @@
 # Weather App
 
+**Live:** https://weather-app-restored.vercel.app
+
 A responsive React dashboard with current conditions, a precipitation nowcast, hourly forecasts and a 7/14-day outlook. Uses Open-Meteo for weather, air quality and city search without API keys or a backend. Installable as a PWA.
 
 ## Features
@@ -30,6 +32,18 @@ A responsive React dashboard with current conditions, a precipitation nowcast, h
 - Deep links: the view (place, unit, theme, language) syncs to the URL for sharing/bookmarking; `?embed=1` renders a compact widget and the header can copy an embed snippet
 - Voice readout of the forecast (speech synthesis, stop on second tap), PWA install button when the browser offers it
 - Custom alert thresholds in Settings (temperature below/above, rain chance) notified while the app is open, on top of the rain/snow alerts
+- Atmosphere, earth & space: cloud layers (low/mid/high), freezing level, CAPE/lifted index, boundary layer, vapour pressure deficit, snow depth, daylight duration, direct/diffuse radiation, clear-sky UV, multi-depth soil temperature/moisture, extended air pollutants (EU AQI, O₃, NO₂, SO₂, CO, dust, aerosol, ammonia, pollen peak), marine waves/swell/sea-surface/current/sea-level (coastal only — hides inland), river discharge, NOAA Kp aurora chance, elevation/coordinates/timezone with copy button
+- Forecast models: Best match vs GEM (Canada) vs GFS vs ECMWF vs ICON temperature lines with agreement score from real spread, plus GFS ensemble 10–90% uncertainty band
+- Scores & calculators: drone, ski/snow, beach and fishing scores; solar-yield estimate (panel kW input), rain-barrel catchment (roof m²), UV burn-time by skin type, heating/cooling degree days, black-ice/fog road risks, heat/cold exposure guidance, sun azimuth/elevation/shadow length, moon calendar
+- Explore & plan: historical day explorer and climate month summary from the archive (month cached), trip planner (destination forecast at arrival), commute best-departure window
+- Radar layer toggle: precipitation / satellite infrared (satellite button disabled with an honest note when RainViewer has no frames)
+- Module layout customization: show/hide + reorder every All-features module, presets (Everything / Essentials / Outdoors / Data nerd) + reset, persisted; Simple view remains the master switch
+- AMOLED theme, high-contrast, larger text, colorblind-safe chart palette, glass intensity / card radius / font-size sliders
+- Command palette (Ctrl/⌘+K) and shortcuts help (`?`): view toggle, theme/language cycling, exports, kiosk, search and more
+- Fullscreen kiosk/clock screensaver (`?kiosk=1` or header button, Esc to exit), live tab title + dynamic temperature favicon, swipe between favorite cities, pull-to-refresh
+- Export forecast CSV/JSON and calendar .ics (golden hour, best window, rain window); settings export/import/reset JSON
+- 12/24-hour and date-format settings, per-metric units (pressure hPa/inHg, precipitation mm/inches, visibility km/miles)
+- World-clock strip for favorite places, time-of-day greeting, print stylesheet
 - UI language toggle: English / Français / Malayalam for headings, buttons and settings (API weather descriptions stay in English)
 
 ## Getting started

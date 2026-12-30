@@ -12,13 +12,21 @@ export function formatNumber(value, digits = 0) {
   return Number.isFinite(value) ? value.toFixed(digits) : "—";
 }
 
+// Display preferences set from Settings (12/24h, date style).
+let hour12Preference = true;
+let dateFormatPreference = "short";
+export function setTimeFormat(format) { hour12Preference = format !== "24h"; }
+export function setDateFormat(format) {
+  dateFormatPreference = ["short", "long", "iso"].includes(format) ? format : "short";
+}
+
 export function formatLocalTime(timestamp, timeZone) {
   if (!Number.isFinite(timestamp)) return "—";
   return new Intl.DateTimeFormat("en", {
     timeZone,
     hour: "numeric",
     minute: "2-digit",
-    hour12: true,
+    hour12: hour12Preference,
   }).format(timestamp * 1000);
 }
 
@@ -32,10 +40,16 @@ export function formatLocalDay(timestamp, timeZone) {
 
 export function formatLocalDate(timestamp, timeZone) {
   if (!Number.isFinite(timestamp)) return "—";
+  if (dateFormatPreference === "iso") {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(timestamp * 1000);
+  }
   return new Intl.DateTimeFormat("en", {
     timeZone,
-    month: "short",
+    month: dateFormatPreference === "long" ? "long" : "short",
     day: "numeric",
+    ...(dateFormatPreference === "long" ? { year: "numeric" } : {}),
   }).format(timestamp * 1000);
 }
 

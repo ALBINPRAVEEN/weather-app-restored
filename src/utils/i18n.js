@@ -29,7 +29,7 @@ const STRINGS = {
     alertTempBelow: "Temp below °C", alertTempAbove: "Temp above °C",
     alertRainChance: "Rain chance above %", chartTitle: "Next 24 hours",
     play: "Play radar animation", pause: "Pause radar animation",
-    forecastUnavailable: "Forecast unavailable", simple: "Simple", allFeatures: "All features", viewMode: "View mode",
+    forecastUnavailable: "Forecast unavailable", simple: "Simple", allFeatures: "All features", viewMode: "View mode", atmosphere: "Atmosphere, earth & space", models: "Forecast models", calculators: "Scores & calculators", explore: "Explore & plan",
   },
   fr: {
     today: "Aujourd'hui", highlights: "Points forts du jour", goodDayFor: "Bonne journée pour…",
@@ -51,7 +51,7 @@ const STRINGS = {
     alertTempBelow: "Temp. sous °C", alertTempAbove: "Temp. au-dessus de °C",
     alertRainChance: "Risque de pluie au-dessus de %", chartTitle: "24 prochaines heures",
     play: "Lire l'animation radar", pause: "Pause de l'animation radar",
-    forecastUnavailable: "Prévisions indisponibles", simple: "Simple", allFeatures: "Toutes les fonctions", viewMode: "Mode d'affichage",
+    forecastUnavailable: "Prévisions indisponibles", simple: "Simple", allFeatures: "Toutes les fonctions", viewMode: "Mode d'affichage", atmosphere: "Atmosphère, terre et espace", models: "Modèles de prévision", calculators: "Scores et calculateurs", explore: "Explorer et planifier",
   },
   ml: {
     today: "ഇന്ന്", highlights: "ഇന്നത്തെ പ്രധാന വിവരങ്ങൾ", goodDayFor: "ഇന്ന് നല്ലത്…",
@@ -73,7 +73,7 @@ const STRINGS = {
     alertTempBelow: "താപനില °C-ൽ താഴെ", alertTempAbove: "താപനില °C-ന് മുകളിൽ",
     alertRainChance: "മഴ സാധ്യത %-ന് മുകളിൽ", chartTitle: "അടുത്ത 24 മണിക്കൂർ",
     play: "റഡാർ ആനിമേഷൻ പ്ലേ ചെയ്യുക", pause: "റഡാർ ആനിമേഷൻ നിർത്തുക",
-    forecastUnavailable: "പ്രവചനം ലഭ്യമല്ല", simple: "ലളിതം", allFeatures: "എല്ലാ ഫീച്ചറുകളും", viewMode: "കാഴ്ച മോഡ്",
+    forecastUnavailable: "പ്രവചനം ലഭ്യമല്ല", simple: "ലളിതം", allFeatures: "എല്ലാ ഫീച്ചറുകളും", viewMode: "കാഴ്ച മോഡ്", atmosphere: "അന്തരീക്ഷം, ഭൂമി, ബഹിരാകാശം", models: "പ്രവചന മോഡലുകൾ", calculators: "സ്കോറുകളും കാൽക്കുലേറ്ററുകളും", explore: "പര്യവേക്ഷണം & ആസൂത്രണം",
   },
 };
 

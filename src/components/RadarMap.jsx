@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getRadarFrames } from "../services/weatherApi.js";
-import { lonLatToTileFraction, osmTileUrl, radarTileUrl } from "../utils/radar.js";
+import { lonLatToTileFraction, osmTileUrl, radarTileUrl, satelliteTileUrl } from "../utils/radar.js";
 import { formatLocalTime } from "../utils/formatWeather.js";
 import { t } from "../utils/i18n.js";
 
@@ -16,6 +16,7 @@ export default function RadarMap({ location, timezone, lang, animations }) {
   const [frameIndex, setFrameIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [zoom, setZoom] = useState(7);
+  const [layer, setLayer] = useState("radar");
   const reducedMotion = useRef(
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -38,12 +39,16 @@ export default function RadarMap({ location, timezone, lang, animations }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const activeFrames = radar
+    ? (layer === "satellite" && radar.satellite?.length ? radar.satellite : radar.frames)
+    : [];
   useEffect(() => {
-    if (!playing || !radar) return undefined;
+    if (!playing || !activeFrames.length) return undefined;
     const timer = setInterval(
-      () => setFrameIndex(i => (i + 1) % radar.frames.length), 700);
+      () => setFrameIndex(i => (i + 1) % activeFrames.length), 700);
     return () => clearInterval(timer);
-  }, [playing, radar]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, radar, layer]);
 
   const tiles = useMemo(() => {
     if (!location) return [];
@@ -79,7 +84,7 @@ export default function RadarMap({ location, timezone, lang, animations }) {
     );
   }
 
-  const frame = radar.frames[Math.min(frameIndex, radar.frames.length - 1)];
+  const frame = activeFrames[Math.min(frameIndex, activeFrames.length - 1)];
   const frameLabel = `${formatLocalTime(frame.time, timezone)}${frame.forecast ? " (forecast)" : ""}`;
 
   return (
@@ -94,7 +99,9 @@ export default function RadarMap({ location, timezone, lang, animations }) {
           style={{ transform: `translate(calc(-50% + ${tiles.offsetX}px), calc(-50% + ${tiles.offsetY}px))` }}>
           {tiles.list.map(({ tx, ty, dx, dy }) => {
             const base = osmTileUrl(zoom, tx, ty);
-            const overlay = radarTileUrl(radar.host, frame.path, zoom, tx, ty);
+            const overlay = layer === "satellite"
+              ? satelliteTileUrl(radar.host, frame.path, zoom, tx, ty)
+              : radarTileUrl(radar.host, frame.path, zoom, tx, ty);
             const style = {
               left: `${(dx + Math.floor(GRID / 2)) * TILE}px`,
               top: `${(dy + Math.floor(GRID / 2)) * TILE}px`,
@@ -123,6 +130,20 @@ export default function RadarMap({ location, timezone, lang, animations }) {
           {" contributors"}
         </p>
       </div>
+      <div className="chart-tabs" role="group" aria-label="Radar layer">
+        <button type="button" aria-pressed={layer === "radar"}
+          className={layer === "radar" ? "active" : ""}
+          onClick={() => { setLayer("radar"); setFrameIndex(radar.frames.length - 1); }}>
+          Precipitation
+        </button>
+        <button type="button" aria-pressed={layer === "satellite"}
+          className={layer === "satellite" ? "active" : ""}
+          disabled={!radar.satellite?.length}
+          title={radar.satellite?.length ? "Satellite infrared" : "Satellite layer unavailable right now"}
+          onClick={() => { setLayer("satellite"); setFrameIndex(radar.satellite.length - 1); }}>
+          Satellite{radar.satellite?.length ? "" : " (unavailable)"}
+        </button>
+      </div>
       <div className="radar-controls">
         <button type="button" className="pill-button"
           aria-label={playing ? t(lang, "pause") : t(lang, "play")}
@@ -130,10 +151,10 @@ export default function RadarMap({ location, timezone, lang, animations }) {
           onClick={() => setPlaying(p => !p)}>
           <i className={`fa-solid ${playing ? "fa-pause" : "fa-play"}`} aria-hidden="true" />
         </button>
-        <input type="range" min={0} max={radar.frames.length - 1} step={1}
+        <input type="range" min={0} max={activeFrames.length - 1} step={1}
           value={frameIndex} aria-label="Radar frame time"
           onChange={e => { setPlaying(false); setFrameIndex(Number(e.target.value)); }} />
-        <span className="radar-frame-count">{frameIndex + 1}/{radar.frames.length}</span>
+        <span className="radar-frame-count">{frameIndex + 1}/{activeFrames.length}</span>
       </div>
     </section>
   );
