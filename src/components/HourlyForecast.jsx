@@ -13,13 +13,16 @@ export default function HourlyForecast({ weather, unit }) {
     <section aria-label="Hourly forecast">
       <Swiper
         key={timezone + hourly[0].dt}
-        spaceBetween={20}
+        spaceBetween={14}
         navigation
         modules={[Navigation]}
         breakpoints={{
-          0: { slidesPerView: 2 },
-          700: { slidesPerView: 3 },
-          1200: { slidesPerView: 4 },
+          0: { slidesPerView: 1.6 },
+          420: { slidesPerView: 2.2 },
+          640: { slidesPerView: 3 },
+          1024: { slidesPerView: 3.4 },
+          1280: { slidesPerView: 4 },
+          1700: { slidesPerView: 5 },
         }}
       >
         {hourly.map(hour => (
