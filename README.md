@@ -1,6 +1,6 @@
 # Weather App
 
-**Live:** https://weather-app-restored.vercel.app
+**Live:** https://weather-app-restored.pages.dev (Cloudflare Pages) · https://weather-app-restored.vercel.app (Vercel mirror)
 
 A responsive React dashboard with current conditions, a precipitation nowcast, hourly forecasts and a 7/14-day outlook. Uses Open-Meteo for weather, air quality and city search without API keys or a backend. Installable as a PWA.
 
