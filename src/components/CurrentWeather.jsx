@@ -1,21 +1,23 @@
-import { formatTemperature, formatLocalDay, formatLocalTime, weatherIcon } from "../utils/formatWeather.js";
+import { conditionFaIcon, formatTemperature, formatLocalDay, formatLocalTime, weatherIcon } from "../utils/formatWeather.js";
 
 export default function CurrentWeather({ weather, location, unit, isFavorite, onToggleFavorite }) {
   const { current, timezone } = weather;
-  const { icon, description } = current.weather[0];
+  const { icon, description, code } = current.weather[0];
   const placeLabel = [location.name, location.country].filter(Boolean).join(", ");
 
   return (
     <>
-      <img className="weather-icon" src={weatherIcon(icon)} alt="" />
+      <img className="weather-icon" src={weatherIcon(icon)} alt={description} />
       <h1 className="temp">
         {formatTemperature(current.temp, unit)}<span>°{unit}</span>
       </h1>
-      <p className="feels-like">
-        Feels like {formatTemperature(current.feels_like, unit)} °{unit}
-      </p>
+      {Number.isFinite(current.feels_like) && (
+        <p className="feels-like">
+          Feels like {formatTemperature(current.feels_like, unit)} °{unit}
+        </p>
+      )}
       <div className="description">
-        <i className="fa-solid fa-cloud" aria-hidden="true" />&nbsp;
+        <i className={`fa-solid ${conditionFaIcon(code, current.is_day !== 0)}`} aria-hidden="true" />&nbsp;
         {description}
       </div>
       <div className="divider" />

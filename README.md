@@ -7,7 +7,7 @@ A responsive React dashboard with current conditions, a precipitation nowcast, h
 ## Features
 
 - City search (with arrow-key/Enter/Escape navigation) and optional browser geolocation
-- Dynamic sky: the left panel's gradient and animated layer (rain, snow, stars, drifting clouds, dawn/dusk tints) follow the real condition and day/night; fully disabled with `prefers-reduced-motion` or in Settings
+- Dynamic sky: the left panel's gradient and animated layer (drizzle, rain, freezing pellets, snow, hail, storm flash, fog banks, stars, drifting clouds, dawn/dusk tints) — every WMO condition code has its own description, day/night icon and sky, including freezing rain/drizzle, hail and freezing fog; polar day/night are labeled instead of showing fake sunrise/sunset times follow the real condition and day/night; fully disabled with `prefers-reduced-motion` or in Settings
 - Theme Auto (by day/night) / Light / Dark, accent color presets + custom picker, compact/comfortable density, animations on/off — all persisted
 - "Today at a glance" insight banner derived from the forecast (next rain/snow or clearing, temperature swing, gusts, UV, what to wear) — labeled as forecast insight, not official alerts
 - Next-2-hours precipitation nowcast (Open-Meteo `minutely_15`) with start/stop summary; hidden where minutely data is unavailable

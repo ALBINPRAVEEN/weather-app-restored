@@ -184,8 +184,10 @@ export async function getArchiveMonth(lon, lat, year, month, signal) {
     meanTemp: mean(daily.temperature_2m_mean || []),
     meanHigh: mean(daily.temperature_2m_max || []),
     meanLow: mean(daily.temperature_2m_min || []),
-    warmest: Math.max(...(daily.temperature_2m_max || []).filter(Number.isFinite)),
-    coldest: Math.min(...(daily.temperature_2m_min || []).filter(Number.isFinite)),
+    warmest: (() => { const v = (daily.temperature_2m_max || []).filter(Number.isFinite);
+      return v.length ? Math.max(...v) : null; })(),
+    coldest: (() => { const v = (daily.temperature_2m_min || []).filter(Number.isFinite);
+      return v.length ? Math.min(...v) : null; })(),
     totalPrecip: precip.length
       ? Math.round(precip.reduce((a, b) => a + b, 0) * 10) / 10 : null,
     wetDays: precip.filter(v => v >= 1).length,

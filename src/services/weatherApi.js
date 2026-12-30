@@ -21,6 +21,9 @@ const CODES = {
   82: ["09", "heavy rain showers"], 85: ["13", "light snow showers"], 86: ["13", "heavy snow showers"],
   95: ["11", "thunderstorm"], 96: ["11", "thunderstorm with hail"], 99: ["11", "thunderstorm with heavy hail"],
 };
+/** Every WMO code Open-Meteo can return (audited in tests). */
+export const WEATHER_CODES = Object.keys(CODES).map(Number);
+
 export function weatherCondition(code, day = true) {
   const [icon, description] = CODES[code] || ["04", "conditions unavailable"];
   return { icon: icon + (day ? "d" : "n"), description, code: Number.isFinite(code) ? code : null };
@@ -142,7 +145,10 @@ export function normalizeWeather(data) {
     precip_hours: numeric(daily.precipitation_hours?.[index]),
     uv_clear_sky_max: numeric(daily.uv_index_clear_sky_max?.[index]),
     wind_direction_dominant: numeric(daily.wind_direction_10m_dominant?.[index]),
-    weather: [weatherCondition(daily.weather_code?.[index])],
+    // Daily icon is the daytime glyph, except polar night (no daylight).
+    weather: [weatherCondition(daily.weather_code?.[index],
+      !(Number.isFinite(daily.daylight_duration?.[index]) &&
+        daily.daylight_duration[index] <= 60))],
     };
   });
 
@@ -202,7 +208,13 @@ export function normalizeWeather(data) {
             precipitation: numeric(minutely.precipitation?.[index]),
             rain: numeric(minutely.rain?.[index]),
             snowfall: numeric(minutely.snowfall?.[index]),
-            weather: [weatherCondition(minutely.weather_code?.[index], current.is_day !== 0)],
+            weather: [weatherCondition(minutely.weather_code?.[index], (() => {
+              const rise = daily.sunrise?.[todayIndex];
+              const set = daily.sunset?.[todayIndex];
+              if (Number.isFinite(rise) && Number.isFinite(set) && set > rise &&
+                  set - rise < 86340) return timestamp >= rise && timestamp < set;
+              return current.is_day !== 0;
+            })())],
           }))
           .filter(slot => slot.dt >= current.time - 900)
           .slice(0, 9)

@@ -158,7 +158,7 @@ export default function App() {
   useEffect(() => {
     if (!weather || !result?.location) return;
     const temp = formatTemperature(weather.current.temp, unit);
-    document.title = `${temp}°${unit} ${result.location.name} — Weather`;
+    document.title = `${temp}°${unit} ${weather.current.weather[0].description} · ${result.location.name} — Weather`;
     try {
       const canvas = document.createElement("canvas");
       canvas.width = 64; canvas.height = 64;
@@ -166,7 +166,7 @@ export default function App() {
       ctx.fillStyle = settings.accent;
       ctx.beginPath(); ctx.arc(32, 32, 30, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#fff";
-      ctx.font = "bold 26px sans-serif";
+      ctx.font = `bold ${`${temp}°`.length > 3 ? 20 : 26}px sans-serif`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(`${temp}°`, 32, 34);
       let link = document.querySelector("link[rel='icon']");
@@ -214,7 +214,7 @@ export default function App() {
       notifiedRef.current += `|${key}`;
       try {
         new Notification(`Weather alert — ${result.location.name}`, {
-          body, icon: `${import.meta.env.BASE_URL}weather_icons/10d.png`,
+          body, icon: `${import.meta.env.BASE_URL}weather_icons/${weather.current.weather[0].icon}.png`,
         });
       } catch { /* mobile browsers may throw */ }
     }
@@ -270,7 +270,7 @@ export default function App() {
     try {
       new Notification(`${nowcast.kind} expected soon in ${result.location.name}`, {
         body: nowcast.summary,
-        icon: `${import.meta.env.BASE_URL}weather_icons/10d.png`,
+        icon: `${import.meta.env.BASE_URL}weather_icons/${weather.minutely?.find(s => s.dt === nowcast.startsAt)?.weather?.[0]?.icon || weather.current.weather[0].icon}.png`,
       });
     } catch {
       // Notification construction can throw on some mobile browsers.
@@ -729,9 +729,14 @@ export default function App() {
               currentPlace={result.location} unit={unit} onSelect={chooseLocation} />,
           };
           const layout = sanitizeLayout(settings.layout);
+          // Simple stays clean, but hazardous conditions (hail, storm,
+          // freezing precipitation, fog) always surface their insight
+          // banner — safety wording is an essential, not an extra.
+          const hazard = ["hail", "storm", "freezing", "fog"].includes(kind);
           const order = showAll
             ? layout.order.filter(id => !layout.hidden.includes(id))
-            : ["hourly", "highlights", "week"].filter(id => visible(id));
+            : [...(hazard ? ["insights"] : []), "hourly", "highlights", "week"]
+                .filter(id => id === "insights" || visible(id));
           return order.map(id => modules[id]
             ? <div key={id} id={`module-${id}`}>{modules[id]}</div> : null);
         })()}

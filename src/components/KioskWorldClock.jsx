@@ -41,11 +41,13 @@ export function KioskMode({ weather, location, unit, onExit }) {
       <p className="kiosk-clock">{clock}</p>
       <p className="kiosk-date">{date} · {location.name}</p>
       <div className="kiosk-weather">
-        <img src={weatherIcon(current.weather[0].icon)} alt="" />
+        <img src={weatherIcon(current.weather[0].icon)} alt={current.weather[0].description} />
         <span className="kiosk-temp">
           {formatTemperature(current.temp, unit)}°{unit}
         </span>
-        <span>Feels {formatTemperature(current.feels_like, unit)}° ·
+        <span className="capitalize">{current.weather[0].description}</span>
+        <span>{Number.isFinite(current.feels_like) &&
+          <>Feels {formatTemperature(current.feels_like, unit)}° · </>}
           H {formatTemperature(weather.daily[0]?.temp?.max, unit)}° /
           L {formatTemperature(weather.daily[0]?.temp?.min, unit)}°</span>
       </div>

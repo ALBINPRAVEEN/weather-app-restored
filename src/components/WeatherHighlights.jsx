@@ -1,6 +1,6 @@
 import {
   aqiCategory, clampPercent, daylightProgress, formatLocalTime, formatNumber,
-  formatTemperature, formatVisibility, formatWind, uvCategory,
+  formatTemperature, formatVisibility, formatWind, polarPhase, uvCategory,
   weatherIcon, windDirectionLabel,
 } from "../utils/formatWeather.js";
 import { goldenHours, moonPhase } from "../utils/astro.js";
@@ -36,17 +36,21 @@ function Value({ value, unit }) {
   );
 }
 
-function SunArc({ current, timezone }) {
+function SunArc({ current, timezone, daylightDuration }) {
   const progress = daylightProgress(current.dt, current.sunrise, current.sunset);
   // Semicircle arc: angle from 180° (sunrise) to 0° (sunset).
   const angle = progress === null ? null : Math.PI * (1 - progress);
   const cx = 90, cy = 78, r = 68;
   const sunX = angle === null ? null : cx + r * Math.cos(angle);
   const sunY = angle === null ? null : cy - r * Math.sin(angle);
-  const daylight = Number.isFinite(current.sunrise) && Number.isFinite(current.sunset)
-    ? `${Math.floor((current.sunset - current.sunrise) / 3600)}h ${Math.round(((current.sunset - current.sunrise) % 3600) / 60)}m of daylight`
-    : null;
-  const phase = progress === null ? null
+  const polar = polarPhase(current.sunrise, current.sunset, current.is_day, daylightDuration);
+  const daylight = polar === "polar-day" ? "24h of daylight — polar day"
+    : polar === "polar-night" ? "0h of daylight — polar night"
+    : Number.isFinite(current.sunrise) && Number.isFinite(current.sunset)
+      ? `${Math.floor((current.sunset - current.sunrise) / 3600)}h ${Math.round(((current.sunset - current.sunrise) % 3600) / 60)}m of daylight`
+      : null;
+  const phase = polar ? (polar === "polar-day" ? "Sun stays up today" : "Sun stays below the horizon today")
+    : progress === null ? null
     : current.dt < current.sunrise ? "Before sunrise"
     : current.dt > current.sunset ? "After sunset"
     : `${Math.round(progress * 100)}% through the day`;
@@ -55,7 +59,8 @@ function SunArc({ current, timezone }) {
     <article className="h-card sun-arc-card" aria-label="Sunrise and sunset">
       <h3 className="h-title">Sunrise &amp; Sunset</h3>
       <svg viewBox="0 0 180 92" className="sun-arc" role="img"
-        aria-label={`Sunrise ${formatLocalTime(current.sunrise, timezone)}, sunset ${formatLocalTime(current.sunset, timezone)}${phase ? `, ${phase.toLowerCase()}` : ""}`}>
+        aria-label={polar ? phase
+          : `Sunrise ${formatLocalTime(current.sunrise, timezone)}, sunset ${formatLocalTime(current.sunset, timezone)}${phase ? `, ${phase.toLowerCase()}` : ""}`}>
         <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} className="sun-arc-track" fill="none" />
         {progress !== null && current.dt >= current.sunrise && (
           <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${sunX.toFixed(1)} ${sunY.toFixed(1)}`}
@@ -66,10 +71,14 @@ function SunArc({ current, timezone }) {
         )}
         <line x1="8" y1={cy} x2="172" y2={cy} className="sun-horizon" />
       </svg>
-      <div className="sun-times">
-        <span><img src={weatherIcon("sunrise")} width={26} alt="" />{formatLocalTime(current.sunrise, timezone)}</span>
-        <span>{formatLocalTime(current.sunset, timezone)}<img src={weatherIcon("sunset")} width={26} alt="" /></span>
-      </div>
+      {polar ? (
+        <div className="sun-times"><span>{polar === "polar-day" ? "No sunset today" : "No sunrise today"}</span></div>
+      ) : (
+        <div className="sun-times">
+          <span><img src={weatherIcon("sunrise")} width={26} alt="" />{formatLocalTime(current.sunrise, timezone)}</span>
+          <span>{formatLocalTime(current.sunset, timezone)}<img src={weatherIcon("sunset")} width={26} alt="" /></span>
+        </div>
+      )}
       {(phase || daylight) && <p className="h-sub">{[phase, daylight].filter(Boolean).join(" · ")}</p>}
     </article>
   );
@@ -140,7 +149,7 @@ export default function WeatherHighlights({ weather, isDark, unit, windUnit, met
         </p>
       </article>
 
-      <SunArc current={current} timezone={timezone} />
+      <SunArc current={current} timezone={timezone} daylightDuration={weather.daily?.[0]?.daylight_duration} />
 
       <Card title="UV Index" icon="uv">
         <Value value={formatNumber(uv, 1)} />

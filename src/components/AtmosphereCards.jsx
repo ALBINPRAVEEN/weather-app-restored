@@ -41,7 +41,7 @@ export default function AtmosphereCards({ weather, location, unit }) {
               .map(([label, value]) => (
                 <div key={label} className="cloud-layer-row">
                   <span>{label}</span>
-                  <div className="gauge"><span style={{ width: `${value ?? 0}%` }} /></div>
+                  <div className="gauge"><span style={{ width: `${Math.min(100, Math.max(0, value ?? 0))}%` }} /></div>
                   <strong>{Number.isFinite(value) ? `${Math.round(value)}%` : "—"}</strong>
                 </div>
               ))}
@@ -49,8 +49,7 @@ export default function AtmosphereCards({ weather, location, unit }) {
         </Card>
       )}
 
-      <Card title="Atmosphere" icon="fa-wind">
-        {lines([
+      {(() => { const items = [
           Number.isFinite(current.freezing_level) &&
             `Freezing level: ${Math.round(current.freezing_level)} m`,
           Number.isFinite(current.cape) &&
@@ -61,7 +60,7 @@ export default function AtmosphereCards({ weather, location, unit }) {
             `Boundary layer: ${Math.round(current.boundary_layer)} m`,
           Number.isFinite(current.vpd) &&
             `Vapour pressure deficit: ${current.vpd.toFixed(2)} kPa`,
-          Number.isFinite(current.snow_depth) && current.snow_depth > 0 &&
+          Number.isFinite(current.snow_depth) &&
             `Snow depth: ~${Math.round(current.snow_depth * 100)} cm`,
           Number.isFinite(today?.daylight_duration) &&
             `Daylight today: ${Math.floor(today.daylight_duration / 3600)}h ${Math.round(today.daylight_duration % 3600 / 60)}m`,
@@ -69,11 +68,13 @@ export default function AtmosphereCards({ weather, location, unit }) {
             `Precipitation hours today: ${today.precip_hours}`,
           Number.isFinite(today?.wind_direction_dominant) &&
             `Dominant wind today: from ${windDirectionLabel(today.wind_direction_dominant)}`,
-        ])}
-      </Card>
+          ].filter(Boolean);
+        return items.length ? (
+          <Card title="Atmosphere" icon="fa-wind">{lines(items)}</Card>
+        ) : null;
+      })()}
 
-      <Card title="Radiation & soil profile" icon="fa-sun">
-        {lines([
+      {(() => { const items = [
           Number.isFinite(current.direct_radiation) &&
             `Direct radiation: ${Math.round(current.direct_radiation)} W/m²`,
           Number.isFinite(current.diffuse_radiation) &&
@@ -88,8 +89,11 @@ export default function AtmosphereCards({ weather, location, unit }) {
             `Soil temp 18 cm: ${formatTemperature(current.soil_temp_18, unit)}°${unit}`,
           Number.isFinite(current.soil_moisture_3_9) &&
             `Soil moisture 3–9 cm: ${Math.round(current.soil_moisture_3_9 * 100)}%`,
-        ])}
-      </Card>
+          ].filter(Boolean);
+        return items.length ? (
+          <Card title="Radiation & soil profile" icon="fa-sun">{lines(items)}</Card>
+        ) : null;
+      })()}
 
       {airQuality && (Number.isFinite(airQuality.european_aqi) ||
         Number.isFinite(airQuality.ozone)) && (

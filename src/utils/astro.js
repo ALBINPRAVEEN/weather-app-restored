@@ -31,7 +31,8 @@ export function moonPhase(timestampSeconds) {
  * sunset (the real window varies with latitude/season; labeled approx).
  */
 export function goldenHours(sunrise, sunset) {
-  if (!Number.isFinite(sunrise) || !Number.isFinite(sunset)) return null;
+  if (!Number.isFinite(sunrise) || !Number.isFinite(sunset) ||
+      sunset <= sunrise || sunset - sunrise >= 86340) return null;
   return {
     morning: { start: sunrise, end: sunrise + 3600 },
     evening: { start: sunset - 3600, end: sunset },
