@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   formatLocalDate, formatLocalDay, formatLocalTime, formatNumber,
-  formatPrecipitation, formatTemperature, formatWind, uvCategory, weatherIcon,
+  formatPrecipitation, formatTemperature, formatWind, polarPhase, uvCategory, weatherIcon,
 } from "../utils/formatWeather.js";
 
 // Apple-Weather-style week: each row's range bar is scaled to the week's
@@ -39,7 +39,7 @@ export default function WeeklyForecast({ weather, unit, windUnit, outlookDays = 
                 <small>{formatLocalDate(day.dt, timezone)}</small>
               </span>
               <span className="week-condition">
-                <img src={weatherIcon(day.weather[0].icon)} width={44} alt="" />
+                <img src={weatherIcon(day.weather[0].icon)} width={44} alt={day.weather[0].description} />
                 {Number.isFinite(day.precip_probability_max) && day.precip_probability_max >= 10 && (
                   <small className="week-precip">
                     <i className="fa-solid fa-droplet" aria-hidden="true" /> {Math.round(day.precip_probability_max)}%
@@ -69,7 +69,12 @@ export default function WeeklyForecast({ weather, unit, windUnit, outlookDays = 
                 <div><dt>UV max</dt><dd>{formatNumber(day.uv_max, 1)}{uvCategory(day.uv_max) ? ` (${uvCategory(day.uv_max)})` : ""}</dd></div>
                 <div><dt>Wind gusts</dt><dd>{Number.isFinite(day.wind_gusts_max)
                   ? `Up to ${formatWind(day.wind_gusts_max, windUnit)} ${windUnit}` : "—"}</dd></div>
-                <div><dt>Sunrise / Sunset</dt><dd>{formatLocalTime(day.sunrise, timezone)} / {formatLocalTime(day.sunset, timezone)}</dd></div>
+                <div><dt>Sunrise / Sunset</dt><dd>{(() => {
+                  const polar = polarPhase(day.sunrise, day.sunset, undefined, day.daylight_duration);
+                  return polar === "polar-day" ? "Polar day — sun stays up"
+                    : polar === "polar-night" ? "Polar night — no sunrise"
+                    : `${formatLocalTime(day.sunrise, timezone)} / ${formatLocalTime(day.sunset, timezone)}`;
+                })()}</dd></div>
               </dl>
             )}
           </article>

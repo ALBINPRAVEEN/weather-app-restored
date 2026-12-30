@@ -9,7 +9,9 @@ export function formatTemperature(value, unit = "C") {
 }
 
 export function formatNumber(value, digits = 0) {
-  return Number.isFinite(value) ? value.toFixed(digits) : "—";
+  if (!Number.isFinite(value)) return "—";
+  const text = value.toFixed(digits);
+  return /^-0(\.0+)?$/.test(text) ? text.slice(1) : text;
 }
 
 // Display preferences set from Settings (12/24h, date style).
@@ -115,22 +117,79 @@ export function formatPrecipitation(mm) {
 }
 
 /**
- * Coarse sky family for the dynamic background, from the WMO weather code.
- * Returns one of: clear, cloud, fog, rain, snow, storm.
+ * Condition family for sky, wording and scoring, from the WMO code.
+ * Every Open-Meteo code maps to exactly one family; unknown/null codes
+ * are "cloud" (neutral), never rain. Freezing precipitation and hail
+ * are deliberately distinct from ordinary rain/snow/storm.
+ * Returns: clear, cloud, fog, drizzle, rain, freezing, snow, storm, hail.
  */
-export function skyKind(code) {
+export function conditionKind(code) {
   if (!Number.isFinite(code)) return "cloud";
   if (code === 0 || code === 1) return "clear";
   if (code === 2 || code === 3) return "cloud";
   if (code === 45 || code === 48) return "fog";
-  if (code >= 95) return "storm";
+  if (code === 51 || code === 53 || code === 55) return "drizzle";
+  if (code === 56 || code === 57 || code === 66 || code === 67) return "freezing";
+  if (code === 61 || code === 63 || code === 65 ||
+      code === 80 || code === 81 || code === 82) return "rain";
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
-  return "rain";
+  if (code === 95) return "storm";
+  if (code === 96 || code === 99) return "hail";
+  return "cloud";
+}
+export function skyKind(code) { return conditionKind(code); }
+
+/** Short precipitation label for a code, or null when it is dry/fog. */
+export function precipKindLabel(code) {
+  return {
+    drizzle: "Drizzle", rain: "Rain", freezing: "Freezing rain",
+    snow: "Snow", storm: "Thunderstorm", hail: "Hail",
+  }[conditionKind(code)] || null;
+}
+export const isWetCode = code =>
+  ["drizzle", "rain", "freezing", "snow", "storm", "hail"].includes(conditionKind(code))
+  && Number.isFinite(code);
+export const isFreezingCode = code => conditionKind(code) === "freezing" || code === 48;
+export const isStormCode = code => code === 95 || code === 96 || code === 99;
+
+/** Font Awesome glyph per condition (day/night aware for clear/cloud). */
+export function conditionFaIcon(code, isDay = true) {
+  switch (conditionKind(code)) {
+    case "clear": return isDay ? "fa-sun" : "fa-moon";
+    case "fog": return "fa-smog";
+    case "drizzle": return "fa-cloud-rain";
+    case "rain": return "fa-cloud-showers-heavy";
+    case "freezing": return "fa-icicles";
+    case "snow": return "fa-snowflake";
+    case "storm": return "fa-cloud-bolt";
+    case "hail": return "fa-cloud-bolt";
+    default: return isDay ? "fa-cloud-sun" : "fa-cloud-moon";
+  }
+}
+
+/**
+ * Polar day/night detection. Open-Meteo reports sunrise == sunset (local
+ * midnight) in polar night, a ~24h span in polar day, and nulls in some
+ * models — all three must not render as ordinary sunrise/sunset times.
+ * Returns "polar-day", "polar-night", or null for a normal day.
+ */
+export function polarPhase(sunrise, sunset, isDay, daylightDuration) {
+  if (Number.isFinite(daylightDuration)) {
+    if (daylightDuration >= 86340) return "polar-day";
+    if (daylightDuration <= 60) return "polar-night";
+  }
+  if (!Number.isFinite(sunrise) || !Number.isFinite(sunset)) {
+    return isDay === 0 ? "polar-night" : isDay === 1 ? "polar-day" : null;
+  }
+  if (sunset - sunrise >= 86340) return "polar-day";
+  if (sunset <= sunrise) return isDay === 1 ? "polar-day" : "polar-night";
+  return null;
 }
 
 /** "dawn" / "dusk" within ~45 min of sunrise/sunset, otherwise null. */
 export function twilightPhase(dt, sunrise, sunset) {
-  if (![dt, sunrise, sunset].every(Number.isFinite)) return null;
+  if (![dt, sunrise, sunset].every(Number.isFinite) || sunset <= sunrise ||
+      sunset - sunrise >= 86340) return null;
   const window = 45 * 60;
   if (Math.abs(dt - sunrise) <= window) return "dawn";
   if (Math.abs(dt - sunset) <= window) return "dusk";

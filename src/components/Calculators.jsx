@@ -5,7 +5,7 @@ import {
 } from "../utils/derived.js";
 import { moonPhase } from "../utils/astro.js";
 import { precipitationTotals } from "../utils/comfort.js";
-import { formatLocalTime } from "../utils/formatWeather.js";
+import { formatLocalTime, polarPhase } from "../utils/formatWeather.js";
 
 // Calculators + extra scores. Inputs (panel size, roof area, skin type)
 // persist in settings; formulas are shown so nothing is a black box.
@@ -119,8 +119,12 @@ export default function Calculators({ weather, location, unit, calc, onCalcChang
               <li>Azimuth: {sun.azimuth}° from north</li>
               {sun.shadowPerMeter !== null &&
                 <li>Shadow length: {sun.shadowPerMeter} m per metre of height</li>}
-              <li>Sunrise {formatLocalTime(current.sunrise, timezone)} ·
-                sunset {formatLocalTime(current.sunset, timezone)}</li>
+              <li>{(() => {
+                const polar = polarPhase(current.sunrise, current.sunset, current.is_day);
+                return polar === "polar-day" ? "Polar day — no sunset today"
+                  : polar === "polar-night" ? "Polar night — no sunrise today"
+                  : `Sunrise ${formatLocalTime(current.sunrise, timezone)} · sunset ${formatLocalTime(current.sunset, timezone)}`;
+              })()}</li>
             </ul>
           </article>
         )}

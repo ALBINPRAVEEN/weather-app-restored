@@ -1,4 +1,4 @@
-import { formatLocalTime } from "./formatWeather.js";
+import { formatLocalTime, isWetCode, precipKindLabel } from "./formatWeather.js";
 
 // Summarize Open-Meteo minutely_15 precipitation for the next ~2 hours.
 // A 15-minute slot counts as wet at >= 0.1 mm. Returns null when there is
@@ -6,9 +6,17 @@ import { formatLocalTime } from "./formatWeather.js";
 export function summarizeNowcast(minutely, timezone) {
   if (!Array.isArray(minutely) || !minutely.length) return null;
   const slots = minutely.slice(0, 8);
-  if (!slots.some(s => Number.isFinite(s.precipitation))) return null;
-  const wet = slots.map(s => Number.isFinite(s.precipitation) && s.precipitation >= 0.1);
-  const kind = slots.some(s => Number.isFinite(s.snowfall) && s.snowfall > 0) ? "Snow" : "Rain";
+  if (!slots.some(s => Number.isFinite(s.precipitation) ||
+      Number.isFinite(s.weather?.[0]?.code))) return null;
+  const wet = slots.map(s =>
+    (Number.isFinite(s.precipitation) && s.precipitation >= 0.1) ||
+    isWetCode(s.weather?.[0]?.code));
+  // Most severe kind present wins the label: hail > freezing > storm >
+  // snow > rain > drizzle. Snowfall amount is the fallback signal.
+  const kinds = slots.map(s => precipKindLabel(s.weather?.[0]?.code));
+  const kind = ["Hail", "Freezing rain", "Thunderstorm", "Snow", "Rain", "Drizzle"]
+    .find(label => kinds.includes(label)) ||
+    (slots.some(s => Number.isFinite(s.snowfall) && s.snowfall > 0) ? "Snow" : "Rain");
   const total = slots.reduce((sum, s) => sum + (Number.isFinite(s.precipitation) ? s.precipitation : 0), 0);
 
   let summary;

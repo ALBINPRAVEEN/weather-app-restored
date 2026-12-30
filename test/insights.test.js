@@ -87,9 +87,11 @@ test("moon phase is sane around known new and full moons", () => {
 });
 
 test("golden hours bracket sunrise and sunset", () => {
-  const golden = goldenHours(1000, 100000);
+  const golden = goldenHours(1000, 50000);
   assert.deepEqual(golden.morning, { start: 1000, end: 4600 });
-  assert.deepEqual(golden.evening, { start: 96400, end: 100000 });
+  assert.deepEqual(golden.evening, { start: 46400, end: 50000 });
+  assert.equal(goldenHours(1000, 1000), null); // polar night
+  assert.equal(goldenHours(0, 90000), null); // polar day
   assert.equal(goldenHours(null, 5), null);
 });
 

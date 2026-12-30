@@ -657,6 +657,9 @@ font: inherit; }
 .sky-kind-rain  { --sky-a:#e6edf3; --sky-b:#bccdd9; }
 .sky-kind-snow  { --sky-a:#f7fafc; --sky-b:#dde9f2; }
 .sky-kind-storm { --sky-a:#d9dee8; --sky-b:#a9b4c8; }
+.sky-kind-drizzle { --sky-a:#edf2f5; --sky-b:#ccd9e2; }
+.sky-kind-freezing { --sky-a:#e8f1f6; --sky-b:#b9cfdd; }
+.sky-kind-hail { --sky-a:#d5dbe8; --sky-b:#9fadc4; }
 .sky-dawn { --sky-a:#fdeeda; --sky-b:#f6cfc0; }
 .sky-dusk { --sky-a:#f9e2cf; --sky-b:#c9b8dd; }
 .dark.sky-kind-clear { --sky-a:#101a2e; --sky-b:#1d2c47; }
@@ -665,6 +668,9 @@ font: inherit; }
 .dark.sky-kind-rain  { --sky-a:#131e2e; --sky-b:#243a52; }
 .dark.sky-kind-snow  { --sky-a:#182233; --sky-b:#2c3d57; }
 .dark.sky-kind-storm { --sky-a:#12141f; --sky-b:#2a2f45; }
+.dark.sky-kind-drizzle { --sky-a:#16202e; --sky-b:#2a3c50; }
+.dark.sky-kind-freezing { --sky-a:#14222f; --sky-b:#2c465c; }
+.dark.sky-kind-hail { --sky-a:#10131f; --sky-b:#262d47; }
 .dark.sky-dawn { --sky-a:#2a2135; --sky-b:#4a3350; }
 .dark.sky-dusk { --sky-a:#251c38; --sky-b:#43305a; }
 .dark .col-left { background: linear-gradient(165deg, var(--sky-a,#19202d), var(--sky-b,#232b39)); }
@@ -685,7 +691,20 @@ font: inherit; }
 .cloud-c { top:38%; left:-30%; animation-duration:74s; opacity:.7; }
 .sky-sun-glow { position:absolute; top:-90px; right:-90px; width:280px; height:280px;
   border-radius:50%; background:radial-gradient(circle, rgba(255,205,90,.55), transparent 65%); }
+.sky-drop-fine { width:1px; height:30px; opacity:.6; }
+.sky-pellet { position:absolute; top:-4%; width:6px; height:6px; border-radius:50%;
+  background:rgba(235,245,255,.95); box-shadow:0 0 5px rgba(180,215,245,.9);
+  animation: sky-pellet-fall linear infinite; }
+.sky-fog-bank { position:absolute; left:-20%; width:140%; height:110px;
+  border-radius:999px; background:rgba(255,255,255,.5); filter:blur(34px);
+  animation: sky-drift 58s ease-in-out infinite alternate; }
+.dark .sky-fog-bank { background:rgba(170,185,205,.14); }
+.fog-a { top:30%; } .fog-b { top:58%; animation-duration:76s; opacity:.8; }
+.sky-flash { position:absolute; inset:0; background:rgba(220,230,255,.55);
+  opacity:0; animation: sky-flash 7s linear infinite; }
 @keyframes sky-fall { to { transform: translateY(115vh); } }
+@keyframes sky-pellet-fall { to { transform: translate(-2vw, 112vh); } }
+@keyframes sky-flash { 0%, 91%, 94%, 100% { opacity:0; } 92%, 93% { opacity:.5; } }
 @keyframes sky-snow { to { transform: translate(-4vw, 110vh); } }
 @keyframes sky-twinkle { from { opacity:.25; } to { opacity:.95; } }
 @keyframes sky-drift { from { transform:translateX(0); } to { transform:translateX(9vw); } }

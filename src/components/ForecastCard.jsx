@@ -7,7 +7,7 @@ export default function ForecastCard({ title, time, condition, high, low, unit, 
       <div className="forecast-day">
         {title}{time && <>, <span>{time}</span></>}
       </div>
-      <img src={weatherIcon(condition.icon)} alt="" width={100} />
+      <img src={weatherIcon(condition.icon)} alt={condition.description} width={100} />
       <div className="forecast-description">{condition.description}</div>
       {showPrecip && (
         <div className="forecast-precip"

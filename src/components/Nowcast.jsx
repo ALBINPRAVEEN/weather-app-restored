@@ -11,7 +11,11 @@ export default function Nowcast({ weather }) {
   return (
     <section className="nowcast-card" aria-label="Precipitation in the next 2 hours">
       <div className="chart-head">
-        <h3><i className="fa-solid fa-cloud-rain" aria-hidden="true" /> Next 2 hours</h3>
+        <h3><i className={`fa-solid ${{
+          Hail: "fa-cloud-bolt", "Freezing rain": "fa-icicles",
+          Thunderstorm: "fa-cloud-bolt", Snow: "fa-snowflake",
+          Drizzle: "fa-cloud-rain", Rain: "fa-cloud-showers-heavy",
+        }[nowcast.kind] || "fa-cloud-rain"}`} aria-hidden="true" /> Next 2 hours</h3>
         {nowcast.totalMm > 0 && <span className="nowcast-total">{nowcast.totalMm.toFixed(1)} mm total</span>}
       </div>
       <p className="nowcast-summary">{nowcast.summary}</p>
@@ -20,7 +24,7 @@ export default function Nowcast({ weather }) {
         {nowcast.slots.map(slot => {
           const mm = Number.isFinite(slot.precipitation) ? slot.precipitation : 0;
           return (
-            <div key={slot.dt} className="nowcast-slot" title={`${formatLocalTime(slot.dt, weather.timezone)} · ${mm.toFixed(1)} mm`}>
+            <div key={slot.dt} className="nowcast-slot" title={`${formatLocalTime(slot.dt, weather.timezone)} · ${slot.weather?.[0]?.description || ""} · ${mm.toFixed(1)} mm`}>
               <span className={`nowcast-bar${mm >= 0.1 ? " wet" : ""}`}
                 style={{ height: `${Math.max(4, (mm / max) * 100)}%` }} />
               <small>{formatLocalTime(slot.dt, weather.timezone).replace(":00 ", " ").replace(/:\d\d /, " ")}</small>

@@ -1,4 +1,4 @@
-import { formatTemperature } from "./formatWeather.js";
+import { conditionKind, formatTemperature } from "./formatWeather.js";
 import { buildInsights } from "./insights.js";
 
 // Render a downloadable PNG weather card on a canvas — no dependencies,
@@ -10,8 +10,16 @@ export function downloadShareCard(weather, location, { unit = "C", windUnit = "k
   const ctx = canvas.getContext("2d");
   const isDay = weather.current.is_day !== 0;
 
+  const kind = conditionKind(weather.current.weather[0].code);
+  const skies = {
+    clear: ["#bfe0f5", "#fdf6e3"], cloud: ["#dbe4ec", "#f4f6f8"],
+    fog: ["#d5dbde", "#eef0f1"], drizzle: ["#ccd9e2", "#edf2f5"],
+    rain: ["#bccdd9", "#e6edf3"], freezing: ["#b9cfdd", "#e8f1f6"],
+    snow: ["#dde9f2", "#f7fafc"], storm: ["#a9b4c8", "#d9dee8"],
+    hail: ["#9fadc4", "#d5dbe8"],
+  };
   const gradient = ctx.createLinearGradient(0, 0, 1200, 630);
-  if (isDay) { gradient.addColorStop(0, "#bfe0f5"); gradient.addColorStop(1, "#eef6fb"); }
+  if (isDay) { gradient.addColorStop(0, skies[kind][0]); gradient.addColorStop(1, skies[kind][1]); }
   else { gradient.addColorStop(0, "#141c2c"); gradient.addColorStop(1, "#2a3852"); }
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 1200, 630);
@@ -22,10 +30,10 @@ export function downloadShareCard(weather, location, { unit = "C", windUnit = "k
   const muted = isDay ? "#4a6a82" : "#b9c9dc";
   ctx.fillStyle = ink;
   ctx.font = "600 54px Poppins, Arial, sans-serif";
-  ctx.fillText([location.name, location.country].filter(Boolean).join(", "), 72, 120);
+  ctx.fillText([location.name, location.country].filter(Boolean).join(", "), 72, 120, 1056);
 
   ctx.font = "300 220px Poppins, Arial, sans-serif";
-  ctx.fillText(`${formatTemperature(weather.current.temp, unit)}°${unit}`, 64, 360);
+  ctx.fillText(`${formatTemperature(weather.current.temp, unit)}°${unit}`, 64, 360, 1056);
 
   ctx.font = "500 48px Poppins, Arial, sans-serif";
   const description = weather.current.weather[0].description;
@@ -34,10 +42,14 @@ export function downloadShareCard(weather, location, { unit = "C", windUnit = "k
   ctx.fillStyle = muted;
   ctx.font = "400 38px Poppins, Arial, sans-serif";
   const today = weather.daily?.[0];
-  const lines = [
-    `Feels like ${formatTemperature(weather.current.feels_like, unit)}°${unit}` +
-      (today ? ` · High ${formatTemperature(today.temp.max, unit)}° / Low ${formatTemperature(today.temp.min, unit)}°` : ""),
-  ];
+  const lineParts = [];
+  if (Number.isFinite(weather.current.feels_like)) {
+    lineParts.push(`Feels like ${formatTemperature(weather.current.feels_like, unit)}°${unit}`);
+  }
+  if (today && Number.isFinite(today.temp?.max) && Number.isFinite(today.temp?.min)) {
+    lineParts.push(`High ${formatTemperature(today.temp.max, unit)}° / Low ${formatTemperature(today.temp.min, unit)}°`);
+  }
+  const lines = lineParts.length ? [lineParts.join(" · ")] : [];
   const insights = buildInsights(weather, { unit, windUnit });
   if (insights?.headline) lines.push(insights.headline);
   lines.forEach((line, i) => ctx.fillText(line, 72, 510 + i * 52, 1056));

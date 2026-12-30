@@ -26,8 +26,15 @@ export function activityScores(weather) {
   const uv = Number.isFinite(current.uvi) ? current.uvi : 0;
   const visibilityKm = Number.isFinite(current.visibility) ? current.visibility / 1000 : null;
   const code = current.weather?.[0]?.code;
-  const stormy = Number.isFinite(code) && code >= 95;
-  const snowy = /snow/.test(current.weather?.[0]?.description || "");
+  const stormy = code === 95;
+  const hail = code === 96 || code === 99;
+  const freezing = [48, 56, 57, 66, 67].includes(code);
+  const foggy = code === 45 || code === 48;
+  const snowy = [71, 73, 75, 77, 85, 86].includes(code);
+  const hazard = hail ? "Hail falling" : stormy ? "Thunderstorm"
+    : freezing ? "Freezing precipitation — ice risk"
+    : foggy ? "Fog" : snowy ? "Snow falling" : null;
+  const hazardPenalty = hail ? 8 : stormy ? 6 : freezing ? 5 : foggy ? 2 : 0;
 
   const tempPenalty = ideal => {
     const [lo, hi] = ideal;
@@ -52,21 +59,22 @@ export function activityScores(weather) {
   return [
     make("Running", "fa-person-running",
       10 - tempPenalty([2, 18]) - precipChance / 18 - Math.max(0, gustsKmh - 30) / 15
-        - (stormy ? 6 : 0) - (uv >= 8 ? 1.5 : 0),
-      [tempFactor, rainFactor, ...(uv >= 6 ? [`UV ${uv.toFixed(0)}`] : [])]),
+        - hazardPenalty - (uv >= 8 ? 1.5 : 0),
+      [tempFactor, rainFactor, ...(hazard ? [hazard] : []), ...(uv >= 6 ? [`UV ${uv.toFixed(0)}`] : [])]),
     make("Cycling", "fa-bicycle",
       10 - tempPenalty([6, 24]) - precipChance / 15 - Math.max(0, windKmh - 15) / 8
-        - Math.max(0, gustsKmh - 35) / 12 - (stormy ? 6 : 0) - (snowy ? 4 : 0),
+        - Math.max(0, gustsKmh - 35) / 12 - hazardPenalty - (snowy ? 4 : 0),
       [tempFactor, windFactor, rainFactor]),
     make("Driving", "fa-car",
       10 - precipChance / 22 - (visibilityKm !== null && visibilityKm < 2 ? 4 : visibilityKm !== null && visibilityKm < 5 ? 2 : 0)
-        - (snowy ? 3 : 0) - (stormy ? 3 : 0) - Math.max(0, gustsKmh - 50) / 15,
+        - (snowy ? 3 : 0) - (hail ? 6 : stormy ? 3 : freezing ? 5 : foggy ? 3 : 0)
+        - Math.max(0, gustsKmh - 50) / 15,
       [rainFactor,
         visibilityKm !== null ? `Visibility ${visibilityKm >= 10 ? Math.round(visibilityKm) : visibilityKm.toFixed(1)} km` : "Visibility unknown",
-        ...(snowy ? ["Snow falling"] : [])]),
+        ...(hazard ? [hazard] : [])]),
     make("Outdoors", "fa-tree",
       10 - tempPenalty([12, 26]) - precipChance / 16 - (uv >= 8 ? 2 : uv >= 6 ? 1 : 0)
-        - (stormy ? 6 : 0),
+        - hazardPenalty,
       [tempFactor, rainFactor, ...(uv >= 3 ? [`UV ${uv.toFixed(0)}`] : ["Low UV"])]),
   ];
 }

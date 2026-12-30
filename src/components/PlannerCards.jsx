@@ -121,8 +121,8 @@ export default function PlannerCards({ weather, unit, lang }) {
           <h3><i className="fa-solid fa-cloud-rain" aria-hidden="true" /> {t(lang, "totals")}</h3>
           <ul className="planner-lines">
             {Number.isFinite(totals.rain24) && <li>Rain: {totals.rain24} mm / 24h · {totals.rain48 ?? "—"} mm / 48h</li>}
-            {Number.isFinite(totals.snow24) && totals.snow48 > 0 &&
-              <li>Snow: {totals.snow24} cm / 24h · {totals.snow48} cm / 48h</li>}
+            {Number.isFinite(totals.snow24) &&
+              <li>Snow: {totals.snow24} cm / 24h · {totals.snow48 ?? "—"} cm / 48h</li>}
             {Number.isFinite(totals.precip24) &&
               <li>All precipitation: {totals.precip24} mm / 24h · {totals.precip48 ?? "—"} mm / 48h</li>}
           </ul>

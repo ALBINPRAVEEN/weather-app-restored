@@ -19,7 +19,10 @@ export function hourScore(hour) {
     - precip / 14
     - Math.max(0, windKmh - 18) / 9
     - (uv >= 8 ? 1.5 : uv >= 6 ? 0.75 : 0)
-    - (Number.isFinite(code) && code >= 95 ? 6 : 0);
+    - (code === 96 || code === 99 ? 8
+      : code === 95 ? 6
+      : [48, 56, 57, 66, 67].includes(code) ? 5
+      : code === 45 ? 2 : 0);
   if (Number.isFinite(hour.precipitation) && hour.precipitation >= 0.2) score -= 2;
   return Math.round(clamp10(score) * 10) / 10;
 }
@@ -110,7 +113,8 @@ export function stargazing(weather) {
  * and blue hour (the ~30 min just outside those), labeled approximate.
  */
 export function photographyLight(sunrise, sunset) {
-  if (!Number.isFinite(sunrise) || !Number.isFinite(sunset)) return null;
+  if (!Number.isFinite(sunrise) || !Number.isFinite(sunset) ||
+      sunset <= sunrise || sunset - sunrise >= 86340) return null;
   return {
     blueMorning: { start: sunrise - 1800, end: sunrise },
     goldenMorning: { start: sunrise, end: sunrise + 3600 },

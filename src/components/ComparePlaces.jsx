@@ -46,7 +46,7 @@ export default function ComparePlaces({ favorites, currentPlace, unit, onSelect 
               {weather && (
                 <>
                   <span className="compare-temp">
-                    <img src={weatherIcon(weather.current.weather[0].icon)} width={40} alt="" />
+                    <img src={weatherIcon(weather.current.weather[0].icon)} width={40} alt={weather.current.weather[0].description} />
                     {formatTemperature(weather.current.temp, unit)}°{unit}
                   </span>
                   <span className="compare-desc capitalize">{weather.current.weather[0].description}</span>

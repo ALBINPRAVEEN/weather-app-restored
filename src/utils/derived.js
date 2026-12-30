@@ -52,11 +52,16 @@ export function roadRisks(current, hourly) {
     next6.some(h => Number.isFinite(h.precipitation) && h.precipitation > 0);
   const dewSpread = Number.isFinite(current.dew_point)
     ? current.temp - current.dew_point : null;
-  const blackIce = minTemp <= 1 && wet ? "High"
+  const code = current.weather?.[0]?.code;
+  const freezingPrecip = [48, 56, 57, 66, 67].includes(code) ||
+    next6.some(h => [48, 56, 57, 66, 67].includes(h.weather?.[0]?.code));
+  const blackIce = freezingPrecip ? "High"
+    : minTemp <= 1 && wet ? "High"
     : minTemp <= 2 && (wet || (dewSpread !== null && dewSpread <= 1.5)) ? "Moderate"
     : minTemp <= 3 ? "Low" : "Minimal";
   const vis = current.visibility;
-  const fog = Number.isFinite(vis) && vis < 1000 ? "High"
+  const fog = code === 45 || code === 48 ? (Number.isFinite(vis) && vis >= 4000 ? "Moderate" : "High")
+    : Number.isFinite(vis) && vis < 1000 ? "High"
     : Number.isFinite(vis) && vis < 4000 ? "Moderate"
     : dewSpread !== null && dewSpread <= 1 && (current.humidity ?? 0) >= 95 ? "Moderate"
     : "Low";
@@ -74,7 +79,10 @@ export function extraScores(weather) {
   const uv = current.uvi ?? 0;
   const snowDepthCm = Number.isFinite(current.snow_depth) ? current.snow_depth * 100 : null;
   const code = current.weather?.[0]?.code;
-  const stormy = Number.isFinite(code) && code >= 95;
+  const stormy = code === 95;
+  const hail = code === 96 || code === 99;
+  const freezing = [48, 56, 57, 66, 67].includes(code);
+  const foggy = code === 45 || code === 48;
   const make = (name, icon, score, factors) => ({
     name, icon, score: clamp10(score),
     label: score >= 8 ? "Great" : score >= 6 ? "Good" : score >= 4 ? "Fair"
@@ -84,11 +92,11 @@ export function extraScores(weather) {
   return [
     make("Drone flying", "fa-helicopter",
       10 - Math.max(0, windKmh - 15) / 4 - Math.max(0, gustKmh - 30) / 6
-        - precipChance / 12 - (stormy ? 8 : 0)
+        - precipChance / 12 - (hail || stormy ? 8 : freezing ? 6 : foggy ? 4 : 0)
         - (Number.isFinite(current.visibility) && current.visibility < 3000 ? 3 : 0),
       [`Wind ${Math.round(windKmh)} km/h, gusts ${Math.round(gustKmh)}`,
         precipChance >= 20 ? `${Math.round(precipChance)}% precip chance` : "Dry",
-        ...(stormy ? ["Thunderstorm — do not fly"] : [])]),
+        ...(hail ? ["Hail — do not fly"] : stormy ? ["Thunderstorm — do not fly"] : freezing ? ["Freezing precipitation — icing risk"] : foggy ? ["Fog — low visibility"] : [])]),
     make("Ski / snow", "fa-person-skiing",
       (snowDepthCm === null ? 3 : Math.min(6, snowDepthCm / 8))
         + (feels <= -2 && feels >= -18 ? 3 : feels < -25 ? -2 : 0)
@@ -97,12 +105,13 @@ export function extraScores(weather) {
         `Feels ${Math.round(feels)}°C`]),
     make("Beach", "fa-umbrella-beach",
       10 - Math.max(0, 22 - feels) / 2.5 - Math.max(0, feels - 33)
-        - precipChance / 12 - Math.max(0, windKmh - 25) / 6 - (uv >= 9 ? 2 : 0),
+        - precipChance / 12 - Math.max(0, windKmh - 25) / 6 - (uv >= 9 ? 2 : 0)
+        - (hail || stormy ? 8 : freezing ? 6 : 0),
       [`Feels ${Math.round(feels)}°C`, uv >= 3 ? `UV ${uv.toFixed(0)}` : "Low UV",
         precipChance >= 20 ? `${Math.round(precipChance)}% precip chance` : "Dry"]),
     make("Fishing", "fa-fish",
       8 - precipChance / 18 - Math.max(0, windKmh - 25) / 7
-        - (stormy ? 8 : 0)
+        - (hail || stormy ? 8 : freezing ? 4 : 0)
         + (Number.isFinite(current.pressure_trend) && current.pressure_trend < -1 ? 1 : 0),
       [`Wind ${Math.round(windKmh)} km/h`,
         Number.isFinite(current.pressure_trend)
@@ -122,6 +131,11 @@ export function exposureGuidance(current) {
   if (feels <= -20) lines.push("Extreme cold: exposed skin can frostbite in minutes — cover up, limit time out.");
   else if (feels <= -10) lines.push("Very cold: layers, hat and gloves; take warming breaks.");
   else if (feels <= 0) lines.push("Freezing: warm layers; watch for icy surfaces.");
+  const code = current.weather?.[0]?.code;
+  if (code === 96 || code === 99) lines.push("Hail: stay indoors away from windows until the storm passes.");
+  else if (code === 95) lines.push("Thunderstorm: stay indoors, away from open water and tall trees.");
+  else if ([48, 56, 57, 66, 67].includes(code)) lines.push("Freezing precipitation: ice on surfaces — grippy footwear, extra travel time.");
+  else if (code === 45) lines.push("Fog: slow down and use lights when driving or cycling.");
   if (!lines.length) lines.push("No special heat/cold precautions beyond normal clothing and water.");
   return lines;
 }
