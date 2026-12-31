@@ -4,15 +4,8 @@ import { LAYOUT_PRESETS, MODULES, applyPreset, moveModule, sanitizeLayout, toggl
   from "../utils/modules.js";
 import { downloadText, sanitizeImportedSettings } from "../utils/exporters.js";
 
-export const ACCENTS = [
-  { name: "Sky blue", value: "#287ce0" },
-  { name: "Teal", value: "#0e9594" },
-  { name: "Violet", value: "#7c5cd6" },
-  { name: "Sunset", value: "#e06a28" },
-  { name: "Rose", value: "#d64570" },
-  { name: "Forest", value: "#2e8b57" },
-  { name: "Slate", value: "#5a6b7d" },
-];
+export { ACCENT_PRESETS as ACCENTS } from "../utils/palette.js";
+import { ACCENT_PRESETS as ACCENTS } from "../utils/palette.js";
 
 function ChoiceRow({ label, options, value, onChange }) {
   return (

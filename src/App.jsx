@@ -26,6 +26,7 @@ import ExplorePlanner from "./components/ExplorePlanner.jsx";
 import CommandPalette, { ShortcutsHelp } from "./components/CommandPalette.jsx";
 import { KioskMode, WorldClock } from "./components/KioskWorldClock.jsx";
 import { sanitizeLayout } from "./utils/modules.js";
+import { normalizeAccent, onAccentColor } from "./utils/palette.js";
 import { calendarICS, downloadText, forecastCSV, forecastJSON, greeting }
   from "./utils/exporters.js";
 import { bestWindow } from "./utils/planner.js";
@@ -62,8 +63,7 @@ function loadSettings() {
     outlookDays: saved.outlookDays === 14 ? 14 : 7,
     density: saved.density === "compact" ? "compact" : "comfortable",
     animations: saved.animations !== false,
-    accent: typeof saved.accent === "string" && /^#[0-9a-f]{6}$/i.test(saved.accent)
-      ? saved.accent : "#287ce0",
+    accent: normalizeAccent(saved.accent),
     notifications: saved.notifications === true,
     lang: ["en", "fr", "ml"].includes(saved.lang) ? saved.lang : "en",
     viewMode: ["simple", "all"].includes(saved.viewMode) ? saved.viewMode : null,
@@ -484,7 +484,7 @@ export default function App() {
   if (deepLink.embed) {
     return (
       <div className={`embed-widget${isDark ? " dark" : ""}`}
-        style={{ "--accent": settings.accent }}>
+        style={{ "--accent": settings.accent, "--on-accent": onAccentColor(settings.accent) }}>
         {displayWeather ? (
           <>
             <CurrentWeather weather={displayWeather} location={result.location} unit={unit} />
@@ -505,7 +505,7 @@ export default function App() {
         `${settings.highContrast ? " high-contrast" : ""}` +
         `${settings.largeText ? " large-text" : ""}` +
         `${settings.colorblind ? " colorblind" : ""}`}
-      style={{ "--accent": settings.accent,
+      style={{ "--accent": settings.accent, "--on-accent": onAccentColor(settings.accent),
         "--glass-alpha": settings.glass / 100,
         "--card-radius": `${settings.radius}px`,
         fontSize: `${settings.fontScale}%` }}

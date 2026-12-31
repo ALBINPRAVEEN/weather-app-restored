@@ -1,31 +1,57 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getRadarFrames } from "../services/weatherApi.js";
-import { lonLatToTileFraction, baseTileUrl, BASEMAP_ATTRIBUTION, radarTileUrl, satelliteTileUrl } from "../utils/radar.js";
+import {
+  baseTileUrl, BASEMAP_ATTRIBUTION, radarTileUrl, tileGrid,
+  satelliteSourceFor, gibsSatelliteTileUrl, SATELLITE_ATTRIBUTION,
+} from "../utils/radar.js";
 import { formatLocalTime } from "../utils/formatWeather.js";
 import { t } from "../utils/i18n.js";
 
-// Animated precipitation radar: RainViewer frames over Esri World
-// Gray Canvas base tiles (light/dark + labels), custom-rendered (no
-// map library). OSM volunteer tiles block app use with 403 tiles, so
-// they are not used. Failed tiles hide cleanly — never a wall of
-// error images — with a note if the base map is unavailable.
+// Animated precipitation radar (RainViewer) and satellite (NASA
+// GIBS: GOES-East GeoColor hourly over the Americas, VIIRS daily
+// true-color elsewhere — RainViewer's satellite feed has no frames).
+// Base map: Esri World Gray Canvas. Tiles are gridded to the actual
+// container size so the map always fills its card at any width.
+// Failed tiles hide cleanly — never a wall of error images.
 const TILE = 256;
-const GRID = 5; // 5x5 tiles covers wide cards at any zoom
 
 export default function RadarMap({ location, timezone, lang, animations, isDark = false }) {
   const [radar, setRadar] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [frameIndex, setFrameIndex] = useState(0);
+  const [radarIndex, setRadarIndex] = useState(0);
+  const [satIndex, setSatIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [zoom, setZoom] = useState(7);
   const [layer, setLayer] = useState("radar");
+  const [size, setSize] = useState({ width: 1280, height: 340 });
+  const mapRef = useRef(null);
   const [failedTiles, setFailedTiles] = useState(() => new Set());
   const markFailed = key => setFailedTiles(prev =>
     prev.has(key) ? prev : new Set(prev).add(key));
-  useEffect(() => { setFailedTiles(new Set()); }, [zoom, isDark, location?.lat, location?.lon]);
+  useEffect(() => { setFailedTiles(new Set()); },
+    [zoom, isDark, layer, location?.lat, location?.lon]);
   const reducedMotion = useRef(
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+
+  // Measure the real card size (and on every resize) so the tile
+  // grid covers the full width — no blank strip on wide screens.
+  useEffect(() => {
+    const el = mapRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0) setSize({ width: rect.width, height: rect.height });
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [radar, failed]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -34,8 +60,7 @@ export default function RadarMap({ location, timezone, lang, animations, isDark 
         if (controller.signal.aborted) return;
         if (data) {
           setRadar(data);
-          setFrameIndex(data.frames.length - 1);
-          // Autoplay only when motion is welcome.
+          setRadarIndex(data.frames.length - 1);
           setPlaying(animations && !reducedMotion.current);
         } else setFailed(true);
       })
@@ -45,31 +70,36 @@ export default function RadarMap({ location, timezone, lang, animations, isDark 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const activeFrames = radar
-    ? (layer === "satellite" && radar.satellite?.length ? radar.satellite : radar.frames)
-    : [];
+  const satellite = useMemo(
+    () => satelliteSourceFor(location?.lon), [location?.lon]);
+  useEffect(() => { setSatIndex(satellite.frames.length - 1); }, [satellite]);
+
+  const activeFrames = layer === "satellite" ? satellite.frames : (radar?.frames || []);
+  const frameIndex = layer === "satellite" ? satIndex : radarIndex;
+  const setFrameIndex = layer === "satellite" ? setSatIndex : setRadarIndex;
+
   useEffect(() => {
     if (!playing || !activeFrames.length) return undefined;
     const timer = setInterval(
-      () => setFrameIndex(i => (i + 1) % activeFrames.length), 700);
+      () => setFrameIndex(i => (i + 1) % activeFrames.length),
+      layer === "satellite" ? 900 : 700);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, radar, layer]);
+  }, [playing, layer, activeFrames.length]);
 
-  const tiles = useMemo(() => {
-    if (!location) return [];
-    const frac = lonLatToTileFraction(location.lon, location.lat, zoom);
-    const cx = Math.floor(frac.x);
-    const cy = Math.floor(frac.y);
-    const half = Math.floor(GRID / 2);
-    const list = [];
-    for (let dy = -half; dy <= half; dy += 1) {
-      for (let dx = -half; dx <= half; dx += 1) {
-        list.push({ tx: cx + dx, ty: cy + dy, dx, dy });
-      }
-    }
-    return { list, offsetX: (cx + 0.5 - frac.x) * TILE, offsetY: (cy + 0.5 - frac.y) * TILE };
-  }, [location, zoom]);
+  const grids = useMemo(() => {
+    if (!location) return null;
+    const base = tileGrid({ ...size, lon: location.lon, lat: location.lat, zoom });
+    // Satellite sources cap at zoom 7 (GOES) / 9 (VIIRS): render
+    // their tiles scaled up so coverage still fills the card.
+    const satZoom = Math.min(zoom, satellite.maxZoom);
+    const satSize = TILE * 2 ** (zoom - satZoom);
+    const sat = tileGrid({
+      ...size, lon: location.lon, lat: location.lat,
+      zoom: satZoom, tileSize: satSize,
+    });
+    return { base, sat, satZoom };
+  }, [location, zoom, size, satellite]);
 
   if (failed) {
     return (
@@ -81,7 +111,7 @@ export default function RadarMap({ location, timezone, lang, animations, isDark 
       </section>
     );
   }
-  if (!radar || !location) {
+  if (!radar || !location || !grids) {
     return (
       <section className="radar-card" aria-label={t(lang, "radar")}>
         <h3>{t(lang, "radar")}</h3>
@@ -91,45 +121,58 @@ export default function RadarMap({ location, timezone, lang, animations, isDark 
   }
 
   const frame = activeFrames[Math.min(frameIndex, activeFrames.length - 1)];
-  const frameLabel = `${formatLocalTime(frame.time, timezone)}${frame.forecast ? " (forecast)" : ""}`;
+  const frameLabel = layer === "satellite"
+    ? (satellite.kind === "goes"
+      ? `Satellite ${formatLocalTime(frame.time, timezone)}`
+      : `Satellite ${new Date(frame.time * 1000).toLocaleDateString("en",
+          { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })} (daily imagery)`)
+    : `${formatLocalTime(frame.time, timezone)}${frame.forecast ? " (forecast)" : ""}`;
+
+  const tileImg = (key, src, tile, className) => src && !failedTiles.has(key) && (
+    <img key={key} className={className} src={src} alt="" draggable="false"
+      loading="lazy" onError={() => markFailed(key)}
+      style={{
+        left: `${tile.left}px`, top: `${tile.top}px`,
+        width: `${tile.size}px`, height: `${tile.size}px`,
+      }} />
+  );
+
+  const failedBase = [...failedTiles].filter(k => k.startsWith("base:")).length;
+  const failedSat = [...failedTiles].filter(k => k.startsWith("sat:")).length;
 
   return (
     <section className="radar-card" aria-label={t(lang, "radar")}>
       <div className="chart-head">
-        <h3>{t(lang, "radar")}</h3>
+        <h3>{layer === "satellite" ? "Satellite" : t(lang, "radar")}</h3>
         <span className="radar-time" role="status">{frameLabel}</span>
       </div>
-      <div className="radar-map" role="img"
-        aria-label={`Precipitation radar centered on ${location.name}, frame ${frameLabel}`}>
-        <div className="radar-tiles"
-          style={{ transform: `translate(calc(-50% + ${tiles.offsetX}px), calc(-50% + ${tiles.offsetY}px))` }}>
-          {tiles.list.map(({ tx, ty, dx, dy }) => {
-            const base = baseTileUrl(zoom, tx, ty, { dark: isDark });
-            const labels = baseTileUrl(zoom, tx, ty, { dark: isDark, labels: true });
-            const overlay = layer === "satellite"
-              ? satelliteTileUrl(radar.host, frame.path, zoom, tx, ty)
-              : radarTileUrl(radar.host, frame.path, zoom, tx, ty);
-            const style = {
-              left: `${(dx + Math.floor(GRID / 2)) * TILE}px`,
-              top: `${(dy + Math.floor(GRID / 2)) * TILE}px`,
-            };
-            const baseKey = `base:${zoom}:${tx},${ty}:${isDark}`;
-            const labelKey = `labels:${zoom}:${tx},${ty}:${isDark}`;
-            const overlayKey = `overlay:${frame.path}:${zoom}:${tx},${ty}`;
+      <div className="radar-map" ref={mapRef} role="img"
+        aria-label={`${layer === "satellite" ? "Satellite imagery" : "Precipitation radar"} centered on ${location.name}, ${frameLabel}`}>
+        <div className="radar-tiles">
+          {layer === "radar" && grids.base.map(tile => {
+            const base = baseTileUrl(zoom, tile.tx, tile.ty, { dark: isDark });
+            const overlay = radarTileUrl(radar.host, frame.path, zoom, tile.tx, tile.ty);
+            const labels = baseTileUrl(zoom, tile.tx, tile.ty, { dark: isDark, labels: true });
             return (
-              <span key={`${tx},${ty}`}>
-                {base && !failedTiles.has(baseKey) &&
-                  <img className="radar-tile" style={style} src={base} alt="" draggable="false"
-                    loading="lazy" onError={() => markFailed(baseKey)} />}
-                {overlay && !failedTiles.has(overlayKey) &&
-                  <img className="radar-tile radar-overlay" style={style} src={overlay} alt=""
-                    draggable="false" onError={() => markFailed(overlayKey)} />}
-                {labels && !failedTiles.has(labelKey) &&
-                  <img className="radar-tile radar-labels" style={style} src={labels} alt=""
-                    draggable="false" loading="lazy" onError={() => markFailed(labelKey)} />}
+              <span key={`${tile.tx},${tile.ty}`}>
+                {tileImg(`base:${zoom}:${tile.tx},${tile.ty}:${isDark}`, base, tile, "radar-tile")}
+                {tileImg(`overlay:${frame.path}:${zoom}:${tile.tx},${tile.ty}`, overlay, tile, "radar-tile radar-overlay")}
+                {tileImg(`labels:${zoom}:${tile.tx},${tile.ty}:${isDark}`, labels, tile, "radar-tile radar-labels")}
               </span>
             );
           })}
+          {layer === "satellite" && (
+            <>
+              {grids.sat.map(tile => tileImg(
+                `sat:${frame.stamp}:${grids.satZoom}:${tile.tx},${tile.ty}`,
+                gibsSatelliteTileUrl(satellite, frame, grids.satZoom, tile.tx, tile.ty),
+                tile, "radar-tile radar-satellite"))}
+              {grids.base.map(tile => tileImg(
+                `labels:${zoom}:${tile.tx},${tile.ty}:${isDark}`,
+                baseTileUrl(zoom, tile.tx, tile.ty, { dark: isDark, labels: true }),
+                tile, "radar-tile radar-labels"))}
+            </>
+          )}
         </div>
         <span className="radar-marker" aria-hidden="true">
           <i className="fa-solid fa-location-dot" />
@@ -140,28 +183,36 @@ export default function RadarMap({ location, timezone, lang, animations, isDark 
           <button type="button" aria-label="Zoom out" disabled={zoom <= 5}
             onClick={() => setZoom(z => Math.max(5, z - 1))}>−</button>
         </div>
-        {[...failedTiles].filter(k => k.startsWith("base:")).length >= 5 && (
+        {layer === "radar" && failedBase >= 5 && (
           <p className="radar-basemap-note" role="status">
             Base map unavailable right now — radar overlay still shown.
           </p>
         )}
+        {layer === "satellite" && failedSat >= 5 && (
+          <p className="radar-basemap-note" role="status">
+            Satellite imagery unavailable right now — try Precipitation.
+          </p>
+        )}
         <p className="radar-attribution">
-          Radar © <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">RainViewer</a>
-          {" · "}{BASEMAP_ATTRIBUTION}
+          {layer === "satellite" ? (
+            <>{SATELLITE_ATTRIBUTION} · {satellite.label} · {BASEMAP_ATTRIBUTION}</>
+          ) : (
+            <>Radar © <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">RainViewer</a>
+            {" · "}{BASEMAP_ATTRIBUTION}</>
+          )}
         </p>
       </div>
       <div className="chart-tabs" role="group" aria-label="Radar layer">
         <button type="button" aria-pressed={layer === "radar"}
           className={layer === "radar" ? "active" : ""}
-          onClick={() => { setLayer("radar"); setFrameIndex(radar.frames.length - 1); }}>
+          onClick={() => setLayer("radar")}>
           Precipitation
         </button>
         <button type="button" aria-pressed={layer === "satellite"}
           className={layer === "satellite" ? "active" : ""}
-          disabled={!radar.satellite?.length}
-          title={radar.satellite?.length ? "Satellite infrared" : "Satellite layer unavailable right now"}
-          onClick={() => { setLayer("satellite"); setFrameIndex(radar.satellite.length - 1); }}>
-          Satellite{radar.satellite?.length ? "" : " (unavailable)"}
+          title={satellite.label}
+          onClick={() => setLayer("satellite")}>
+          Satellite
         </button>
       </div>
       <div className="radar-controls">
@@ -172,7 +223,8 @@ export default function RadarMap({ location, timezone, lang, animations, isDark 
           <i className={`fa-solid ${playing ? "fa-pause" : "fa-play"}`} aria-hidden="true" />
         </button>
         <input type="range" min={0} max={activeFrames.length - 1} step={1}
-          value={frameIndex} aria-label="Radar frame time"
+          value={frameIndex}
+          aria-label={layer === "satellite" ? "Satellite frame time" : "Radar frame time"}
           onChange={e => { setPlaying(false); setFrameIndex(Number(e.target.value)); }} />
         <span className="radar-frame-count">{frameIndex + 1}/{activeFrames.length}</span>
       </div>

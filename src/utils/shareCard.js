@@ -3,7 +3,7 @@ import { buildInsights } from "./insights.js";
 
 // Render a downloadable PNG weather card on a canvas — no dependencies,
 // data straight from the current forecast.
-export function downloadShareCard(weather, location, { unit = "C", windUnit = "km/h", accent = "#287ce0" } = {}) {
+export function downloadShareCard(weather, location, { unit = "C", windUnit = "km/h", accent = "#1f6fd0" } = {}) {
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
   canvas.height = 630;
