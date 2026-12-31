@@ -2,11 +2,17 @@ import { useEffect, useState } from "react";
 import getWeather from "../services/weatherApi.js";
 import { formatTemperature, weatherIcon } from "../utils/formatWeather.js";
 import { placeKey } from "../utils/storage.js";
+import { WORLD_CLOCK_PRESETS, samePlace } from "../utils/worldClock.js";
 
-// Live mini-cards for favorite places (capped at 6). Each fetch is
-// non-fatal: a failed place shows "unavailable" and the rest still work.
+// Live mini-cards comparing places (capped at 6). With fewer than 2
+// favorites it compares the current place against preset world
+// cities instead of vanishing. Each fetch is non-fatal.
 export default function ComparePlaces({ favorites, currentPlace, unit, onSelect }) {
-  const places = favorites.slice(0, 6);
+  const usingPresets = favorites.length < 2;
+  const places = usingPresets
+    ? [currentPlace, ...WORLD_CLOCK_PRESETS.filter(p => !samePlace(p, currentPlace))]
+        .filter(Boolean).slice(0, 6)
+    : favorites.slice(0, 6);
   const [data, setData] = useState({});
   const placesKey = places.map(placeKey).join("|");
 
@@ -27,8 +33,8 @@ export default function ComparePlaces({ favorites, currentPlace, unit, onSelect 
   const currentKey = placeKey(currentPlace);
 
   return (
-    <section aria-label="Compare favorite places">
-      <h2 className="heading">Your places</h2>
+    <section aria-label="Compare places">
+      <h2 className="heading">{usingPresets ? "Compare places" : "Your places"}</h2>
       <div className="compare-strip">
         {places.map(place => {
           const weather = data[placeKey(place)];
@@ -39,7 +45,8 @@ export default function ComparePlaces({ favorites, currentPlace, unit, onSelect 
               aria-current={isCurrent ? "true" : undefined}
               onClick={() => onSelect(place)}>
               <span className="compare-name">
-                <i className="fa-solid fa-star" aria-hidden="true" /> {place.name}
+                {favorites.some(f => placeKey(f) === placeKey(place)) &&
+                <i className="fa-solid fa-star" aria-hidden="true" />} {place.name}
               </span>
               {weather === undefined && <span className="compare-loading">Loading…</span>}
               {weather === null && <span className="compare-loading">Unavailable</span>}

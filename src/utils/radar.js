@@ -1,6 +1,11 @@
 // Precipitation radar tile math (Web Mercator slippy tiles).
-// Base map: OpenStreetMap tiles. Radar overlay: RainViewer public API.
-// Both are keyless; attribution is rendered in the UI as required.
+// Base map: Esri World Gray Canvas (light/dark + reference labels).
+// NOT the OSM volunteer tile servers: OSM's volunteer tile servers block app
+// use (403 "Access blocked" tiles, seen live 2026-12-31), and CARTO
+// basemaps now require an API key. Esri Canvas is keyless with
+// mandatory attribution, rendered in the UI. Note Esri tile order is
+// {z}/{y}/{x} (row before column), the reverse of OSM.
+// Radar overlay: RainViewer public API.
 
 export function lonLatToTileFraction(lon, lat, zoom) {
   const scale = 2 ** zoom;
@@ -10,11 +15,16 @@ export function lonLatToTileFraction(lon, lat, zoom) {
   return { x, y };
 }
 
-export function osmTileUrl(z, x, y) {
+export const BASEMAP_ATTRIBUTION =
+  "Tiles © Esri — Source: Esri, HERE, Garmin, © OpenStreetMap contributors";
+
+/** Esri World Gray Canvas base tile (or its reference-labels overlay). */
+export function baseTileUrl(z, x, y, { dark = false, labels = false } = {}) {
   const max = 2 ** z;
   const wrappedX = ((x % max) + max) % max;
   if (y < 0 || y >= max) return null;
-  return `https://tile.openstreetmap.org/${z}/${wrappedX}/${y}.png`;
+  const service = `Canvas/World_${dark ? "Dark" : "Light"}_Gray_${labels ? "Reference" : "Base"}`;
+  return `https://server.arcgisonline.com/ArcGIS/rest/services/${service}/MapServer/tile/${z}/${y}/${wrappedX}`;
 }
 
 /** RainViewer frame path -> tile URL (color scheme 2, smooth + snow). */

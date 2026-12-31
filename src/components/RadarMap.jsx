@@ -1,22 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getRadarFrames } from "../services/weatherApi.js";
-import { lonLatToTileFraction, osmTileUrl, radarTileUrl, satelliteTileUrl } from "../utils/radar.js";
+import { lonLatToTileFraction, baseTileUrl, BASEMAP_ATTRIBUTION, radarTileUrl, satelliteTileUrl } from "../utils/radar.js";
 import { formatLocalTime } from "../utils/formatWeather.js";
 import { t } from "../utils/i18n.js";
 
-// Animated precipitation radar: RainViewer frames over OpenStreetMap
-// tiles, custom-rendered (no map library). Centered on the selected
-// place with a marker; play/pause + scrub + zoom; honest failure state.
+// Animated precipitation radar: RainViewer frames over Esri World
+// Gray Canvas base tiles (light/dark + labels), custom-rendered (no
+// map library). OSM volunteer tiles block app use with 403 tiles, so
+// they are not used. Failed tiles hide cleanly — never a wall of
+// error images — with a note if the base map is unavailable.
 const TILE = 256;
 const GRID = 5; // 5x5 tiles covers wide cards at any zoom
 
-export default function RadarMap({ location, timezone, lang, animations }) {
+export default function RadarMap({ location, timezone, lang, animations, isDark = false }) {
   const [radar, setRadar] = useState(null);
   const [failed, setFailed] = useState(false);
   const [frameIndex, setFrameIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [zoom, setZoom] = useState(7);
   const [layer, setLayer] = useState("radar");
+  const [failedTiles, setFailedTiles] = useState(() => new Set());
+  const markFailed = key => setFailedTiles(prev =>
+    prev.has(key) ? prev : new Set(prev).add(key));
+  useEffect(() => { setFailedTiles(new Set()); }, [zoom, isDark, location?.lat, location?.lon]);
   const reducedMotion = useRef(
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -98,7 +104,8 @@ export default function RadarMap({ location, timezone, lang, animations }) {
         <div className="radar-tiles"
           style={{ transform: `translate(calc(-50% + ${tiles.offsetX}px), calc(-50% + ${tiles.offsetY}px))` }}>
           {tiles.list.map(({ tx, ty, dx, dy }) => {
-            const base = osmTileUrl(zoom, tx, ty);
+            const base = baseTileUrl(zoom, tx, ty, { dark: isDark });
+            const labels = baseTileUrl(zoom, tx, ty, { dark: isDark, labels: true });
             const overlay = layer === "satellite"
               ? satelliteTileUrl(radar.host, frame.path, zoom, tx, ty)
               : radarTileUrl(radar.host, frame.path, zoom, tx, ty);
@@ -106,10 +113,20 @@ export default function RadarMap({ location, timezone, lang, animations }) {
               left: `${(dx + Math.floor(GRID / 2)) * TILE}px`,
               top: `${(dy + Math.floor(GRID / 2)) * TILE}px`,
             };
+            const baseKey = `base:${zoom}:${tx},${ty}:${isDark}`;
+            const labelKey = `labels:${zoom}:${tx},${ty}:${isDark}`;
+            const overlayKey = `overlay:${frame.path}:${zoom}:${tx},${ty}`;
             return (
               <span key={`${tx},${ty}`}>
-                {base && <img className="radar-tile" style={style} src={base} alt="" draggable="false" loading="lazy" />}
-                {overlay && <img className="radar-tile radar-overlay" style={style} src={overlay} alt="" draggable="false" />}
+                {base && !failedTiles.has(baseKey) &&
+                  <img className="radar-tile" style={style} src={base} alt="" draggable="false"
+                    loading="lazy" onError={() => markFailed(baseKey)} />}
+                {overlay && !failedTiles.has(overlayKey) &&
+                  <img className="radar-tile radar-overlay" style={style} src={overlay} alt=""
+                    draggable="false" onError={() => markFailed(overlayKey)} />}
+                {labels && !failedTiles.has(labelKey) &&
+                  <img className="radar-tile radar-labels" style={style} src={labels} alt=""
+                    draggable="false" loading="lazy" onError={() => markFailed(labelKey)} />}
               </span>
             );
           })}
@@ -123,11 +140,14 @@ export default function RadarMap({ location, timezone, lang, animations }) {
           <button type="button" aria-label="Zoom out" disabled={zoom <= 5}
             onClick={() => setZoom(z => Math.max(5, z - 1))}>−</button>
         </div>
+        {[...failedTiles].filter(k => k.startsWith("base:")).length >= 5 && (
+          <p className="radar-basemap-note" role="status">
+            Base map unavailable right now — radar overlay still shown.
+          </p>
+        )}
         <p className="radar-attribution">
           Radar © <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">RainViewer</a>
-          {" · Map © "}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>
-          {" contributors"}
+          {" · "}{BASEMAP_ATTRIBUTION}
         </p>
       </div>
       <div className="chart-tabs" role="group" aria-label="Radar layer">
