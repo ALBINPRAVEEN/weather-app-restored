@@ -3,7 +3,8 @@ import { conditionFaIcon, formatTemperature, formatLocalDay, formatLocalTime, we
 export default function CurrentWeather({ weather, location, unit, isFavorite, onToggleFavorite }) {
   const { current, timezone } = weather;
   const { icon, description, code } = current.weather[0];
-  const placeLabel = [location.name, location.country].filter(Boolean).join(", ");
+  const placeLabel = [location.name, location.region, location.countryName || location.country]
+    .filter(Boolean).join(", ");
 
   return (
     <>

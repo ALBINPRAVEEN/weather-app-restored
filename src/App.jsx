@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_THEME, DEFAULT_UNIT, DEFAULT_WIND_UNIT } from "./config/defaults.js";
+import { DEFAULT_LOCATION, DEFAULT_THEME, DEFAULT_UNIT, DEFAULT_WIND_UNIT } from "./config/defaults.js";
+import { DEFAULT_LOCATION_VERSION_KEY, resolveInitialLocation } from "./utils/defaultLocation.js";
 import useWeatherForecast from "./hooks/useWeatherForecast.js";
 import LocationSearch from "./components/LocationSearch.jsx";
 import SavedPlaces from "./components/SavedPlaces.jsx";
@@ -121,9 +122,20 @@ export default function App() {
   const notifiedRef = useRef(new Set());
 
   const initialLocation = useMemo(() => {
-    if (deepLink.location) return deepLink.location;
-    const last = loadJSON("last-location", null);
-    return isValidPlace(last) ? last : undefined;
+    // Default is London, Ontario. A one-time versioned migration resets
+    // browsers stuck on a previously tapped place (saved location or an
+    // auto-synced URL); afterwards chosen places and deep links persist.
+    const resolved = resolveInitialLocation({
+      deepLinkLocation: deepLink.location,
+      savedLocation: loadJSON("last-location", null),
+      storedVersion: loadJSON(DEFAULT_LOCATION_VERSION_KEY, null),
+      embed: deepLink.embed,
+    });
+    if (resolved.migrated) {
+      saveJSON(DEFAULT_LOCATION_VERSION_KEY, resolved.version);
+      saveJSON("last-location", DEFAULT_LOCATION);
+    }
+    return resolved.location;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const { location, result, loading, error, selectLocation, refresh } =
