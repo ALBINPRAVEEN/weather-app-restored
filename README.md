@@ -9,6 +9,7 @@
 [![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
 [![PWA](https://img.shields.io/badge/PWA-installable-5a0fc8?style=for-the-badge)](https://weather.albinpraveen.com)
 [![No API keys](https://img.shields.io/badge/API_keys-none_needed-2ea44f?style=for-the-badge)](#data-sources)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
 [Open the app](https://weather.albinpraveen.com) ·
 [Simple view](https://weather.albinpraveen.com/?view=simple) ·
@@ -190,5 +191,5 @@ preferences and the last forecast live only in your browser's
 
 ## License
 
-No license file yet — all rights reserved by the author. Weather data
-remains under its providers' terms (see above).
+[MIT](LICENSE) © 2026 Albin Praveen. Weather data remains under its
+providers' terms (see above).
