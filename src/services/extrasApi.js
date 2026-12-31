@@ -1,4 +1,4 @@
-// Batch-3 extra keyless APIs. Every fetcher is non-fatal in the caller:
+// Extra keyless APIs (marine, models, aurora, rivers). Every fetcher is non-fatal in the caller:
 // a failure or empty coverage hides its card, never breaks the weather.
 // All endpoints verified live for London, ON (marine also Halifax /
 // Vancouver, where London correctly returns nulls and the card hides).
@@ -65,7 +65,7 @@ export async function getElevation(lon, lat, signal) {
   return numeric(data?.elevation?.[0]);
 }
 
-export const COMPARISON_MODELS = [
+const COMPARISON_MODELS = [
   { id: "best_match", name: "Best match" },
   { id: "gem_seamless", name: "GEM (Canada)" },
   { id: "gfs_seamless", name: "GFS (US)" },

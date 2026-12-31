@@ -5,7 +5,7 @@ import { activityScores } from "../src/utils/scores.js";
 import { goldenHours, moonPhase } from "../src/utils/astro.js";
 import { summarizeNowcast } from "../src/utils/nowcast.js";
 import {
-  aqiCategory, daylightProgress, formatVisibility, formatWind, skyKind,
+  aqiCategory, daylightProgress, formatVisibility, formatWind, conditionKind,
   twilightPhase, uvCategory, windDirectionLabel,
 } from "../src/utils/formatWeather.js";
 import {
@@ -124,11 +124,11 @@ test("format helpers: wind, compass, categories, sky, twilight", () => {
   assert.equal(aqiCategory(160), "Unhealthy");
   assert.equal(formatVisibility(12000), "12 km");
   assert.equal(formatVisibility(800), "800 m");
-  assert.equal(skyKind(0), "clear");
-  assert.equal(skyKind(61), "rain");
-  assert.equal(skyKind(73), "snow");
-  assert.equal(skyKind(95), "storm");
-  assert.equal(skyKind(45), "fog");
+  assert.equal(conditionKind(0), "clear");
+  assert.equal(conditionKind(61), "rain");
+  assert.equal(conditionKind(73), "snow");
+  assert.equal(conditionKind(95), "storm");
+  assert.equal(conditionKind(45), "fog");
   assert.equal(twilightPhase(1000, 1200, 50000), "dawn");
   assert.equal(twilightPhase(49000, 1200, 50000), "dusk");
   assert.equal(twilightPhase(20000, 1200, 50000), null);

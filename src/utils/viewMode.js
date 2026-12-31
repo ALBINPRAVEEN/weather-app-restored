@@ -1,10 +1,10 @@
 // Master view-mode switch: "simple" is the clean original dashboard
 // (search, current, hourly, highlights, week, units, footer); "all"
-// shows every module from every batch. Extras are hidden, never
+// shows every module. Extras are hidden, never
 // deleted, and extra API calls are skipped in Simple for speed.
 // Module-level show/hide customization composes under this switch.
 
-export const VIEW_MODES = ["simple", "all"];
+const VIEW_MODES = ["simple", "all"];
 
 // Modules visible in Simple mode. Everything else is All-only.
 export const SIMPLE_MODULES = new Set([

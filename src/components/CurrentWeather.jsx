@@ -1,6 +1,7 @@
 import { conditionFaIcon, formatTemperature, formatLocalDay, formatLocalTime, weatherIcon } from "../utils/formatWeather.js";
+import { t } from "../utils/i18n.js";
 
-export default function CurrentWeather({ weather, location, unit, isFavorite, onToggleFavorite }) {
+export default function CurrentWeather({ weather, location, unit, lang = "en", isFavorite, onToggleFavorite }) {
   const { current, timezone } = weather;
   const { icon, description, code } = current.weather[0];
   const placeLabel = [location.name, location.region, location.countryName || location.country]
@@ -14,7 +15,7 @@ export default function CurrentWeather({ weather, location, unit, isFavorite, on
       </h1>
       {Number.isFinite(current.feels_like) && (
         <p className="feels-like">
-          Feels like {formatTemperature(current.feels_like, unit)} °{unit}
+          {t(lang, "feelsLike")} {formatTemperature(current.feels_like, unit)} °{unit}
         </p>
       )}
       <div className="description">

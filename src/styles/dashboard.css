@@ -909,7 +909,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline-color:var(-
   .col-left { transition:none; }
 }
 
-/* --- Batch 2: radar, planner, history, chart tabs, embed, alerts --- */
+/* --- Radar, planner, history chips, chart tabs, embed, alerts --- */
 .history-chips { display:flex; flex-wrap:wrap; gap:.6rem; margin:1rem 0; }
 .history-chip { background:var(--track); border-radius:999px; padding:.45rem 1.1rem;
   font-size:1.3rem; }
@@ -971,7 +971,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline-color:var(-
 .view-toggle button.active { background:var(--accent); color:var(--on-accent,#fff);
   box-shadow:0 2px 10px rgba(20,60,120,.25); }
 
-/* --- Batch 3 --- */
+/* --- Atmosphere, models, calculators --- */
 .cloud-layers { display:flex; flex-direction:column; gap:.7rem; margin:.6rem 0; }
 .cloud-layer-row { display:grid; grid-template-columns:4.2rem 1fr 4.5rem; align-items:center; gap:.8rem; font-size:1.35rem; }
 .model-legend { display:flex; flex-wrap:wrap; gap:1.4rem; font-size:1.35rem; margin-top:.8rem; }
@@ -988,7 +988,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline-color:var(-
 .moon-calendar span.today { background:var(--track); outline:2px solid var(--accent); }
 .moon-calendar small { font-size:1.1rem; color:var(--muted); }
 
-/* --- Batch 4: customization, palette, kiosk, world clock, print --- */
+/* --- Customization, command palette, kiosk, world clock, print --- */
 .container.amoled { --card-bg: rgba(0,0,0,.92); --card-border: rgba(255,255,255,.14); }
 .container.amoled .col-right { background:#000; }
 .container.amoled .col-left { background:#000; }
@@ -1416,7 +1416,7 @@ button, a, label, input, select { touch-action: manipulation; }
   .search-results { top: calc(100% + 6px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spinning, .loader, .loading-spinner { animation: none !important; }
+  .spinning, .loader { animation: none !important; }
 }
 .container.no-anim .spinning { animation: none; }
 

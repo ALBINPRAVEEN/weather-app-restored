@@ -137,7 +137,6 @@ export function conditionKind(code) {
   if (code === 96 || code === 99) return "hail";
   return "cloud";
 }
-export function skyKind(code) { return conditionKind(code); }
 
 /** Short precipitation label for a code, or null when it is dry/fog. */
 export function precipKindLabel(code) {

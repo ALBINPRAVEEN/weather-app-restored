@@ -1,7 +1,7 @@
 import { auroraChance } from "../utils/derived.js";
 import { formatTemperature, windDirectionLabel } from "../utils/formatWeather.js";
 
-// Atmosphere / earth / space cards from Batch-3 data. Each card renders
+// Atmosphere / earth / space cards. Each card renders
 // only when its real data exists (marine hides inland, etc.).
 
 function Card({ title, icon, children, sub }) {
