@@ -35,7 +35,7 @@ import { buildInsights } from "./utils/insights.js";
 import { buildDeepLink, embedCode, parseDeepLink } from "./utils/deepLink.js";
 import { t } from "./utils/i18n.js";
 import { isModuleVisible, resolveViewMode } from "./utils/viewMode.js";
-import { formatTemperature, setDateFormat, setTimeFormat, skyKind, twilightPhase, WIND_UNITS } from "./utils/formatWeather.js";
+import { formatTemperature, setDateFormat, setTimeFormat, conditionKind, twilightPhase, WIND_UNITS } from "./utils/formatWeather.js";
 import {
   cleanupRemovedExploreData, isFavorite, isValidPlace, loadJSON, placeKey, sanitizePlaces,
   saveJSON, toggleFavorite, upsertRecent,
@@ -328,7 +328,7 @@ export default function App() {
 
   const isDay = displayWeather ? displayWeather.current.is_day !== 0 : true;
   const isDark = settings.theme === "dark" || settings.theme === "amoled" || (settings.theme === "auto" && !isDay);
-  const kind = displayWeather ? skyKind(displayWeather.current.weather[0].code) : null;
+  const kind = displayWeather ? conditionKind(displayWeather.current.weather[0].code) : null;
   const twilight = displayWeather
     ? twilightPhase(displayWeather.current.dt, weather.current.sunrise, weather.current.sunset)
     : null;
@@ -509,7 +509,7 @@ export default function App() {
         style={{ "--accent": settings.accent, "--on-accent": onAccentColor(settings.accent) }}>
         {displayWeather ? (
           <>
-            <CurrentWeather weather={displayWeather} location={result.location} unit={unit} />
+            <CurrentWeather weather={displayWeather} location={result.location} unit={unit} lang={settings.lang} />
             <HourlyForecast weather={weather} unit={unit} />
             <p className="embed-credit">Weather via Open-Meteo</p>
           </>
@@ -558,7 +558,7 @@ export default function App() {
           onSelect={chooseLocation}
           onRemoveFavorite={place => setFavorites(prev => toggleFavorite(prev, place))} />}
         {displayWeather ? (
-          <CurrentWeather weather={displayWeather} location={result.location} unit={unit}
+          <CurrentWeather weather={displayWeather} location={result.location} unit={unit} lang={settings.lang}
             isFavorite={isFavorite(favorites, result.location)}
             onToggleFavorite={showAll ? () => setFavorites(prev => toggleFavorite(prev, result.location)) : undefined} />
         ) : loading && (

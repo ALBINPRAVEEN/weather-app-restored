@@ -3,8 +3,8 @@
 // widget for embedding elsewhere. Parsing is strict — bad params are
 // ignored rather than breaking the app.
 
-export const THEMES = ["auto", "light", "dark", "amoled"];
-export const LANGS = ["en", "fr", "ml"];
+const THEMES = ["auto", "light", "dark", "amoled"];
+const LANGS = ["en", "fr", "ml"];
 
 export function parseDeepLink(search) {
   const params = new URLSearchParams(typeof search === "string" ? search : "");

@@ -350,7 +350,7 @@ export default async function getWeather(lon, lat, signal, { extras = true } = {
   weather.airQuality = await airQualityPromise;
   weather.extras = null;
   if (extras) {
-    // Batch-3 extras in parallel, each non-fatal (card hides on failure).
+    // Extras in parallel, each non-fatal (card hides on failure).
     const settle = promise => promise.catch(() => null);
     const [marine, elevation, models, ensemble, kp, river] = await Promise.all([
       settle(getMarine(lon, lat, signal)),

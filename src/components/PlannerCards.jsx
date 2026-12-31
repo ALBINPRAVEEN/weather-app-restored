@@ -3,7 +3,7 @@ import { frostHeadsUp, precipitationTotals, temperatureDelta } from "../utils/co
 import { formatLocalTime, formatTemperature } from "../utils/formatWeather.js";
 import { t } from "../utils/i18n.js";
 
-// Batch-2 planning cards: best outdoor window, stargazing + photography
+// Planning cards: best outdoor window, stargazing + photography
 // light, solar & garden, rain/snow totals + frost. Every number comes
 // from the forecast already loaded; missing data hides its card.
 

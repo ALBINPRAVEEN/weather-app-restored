@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { WEATHER_CODES, weatherCondition, normalizeWeather } from "../src/services/weatherApi.js";
 import {
   conditionFaIcon, conditionKind, formatNumber, formatTemperature,
-  polarPhase, precipKindLabel, skyKind,
+  polarPhase, precipKindLabel,
 } from "../src/utils/formatWeather.js";
 import { buildInsights, shareSummary } from "../src/utils/insights.js";
 import { summarizeNowcast } from "../src/utils/nowcast.js";
@@ -15,7 +15,7 @@ import { extraScores, exposureGuidance, roadRisks } from "../src/utils/derived.j
 import { humidex, precipitationTotals, windChill } from "../src/utils/comfort.js";
 import { hourScore } from "../src/utils/planner.js";
 
-// code: [description, iconBase, skyKind]
+// code: [description, iconBase, conditionKind]
 const EXPECTED = {
   0: ["clear sky", "01", "clear"], 1: ["mainly clear", "02", "clear"],
   2: ["partly cloudy", "03", "cloud"], 3: ["overcast", "04", "cloud"],
@@ -54,7 +54,7 @@ test("every WMO code: description, day+night icon asset exists, sky kind", () =>
         `missing icon asset ${condition.icon}.png`);
     }
     assert.equal(conditionKind(code), kind, `sky for ${code}`);
-    assert.equal(skyKind(code), kind);
+    assert.equal(conditionKind(code), kind);
     assert.ok(conditionFaIcon(code, true).startsWith("fa-"));
     assert.ok(conditionFaIcon(code, false).startsWith("fa-"));
   }

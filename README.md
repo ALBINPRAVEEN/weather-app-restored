@@ -1,97 +1,194 @@
-# Weather App
+<div align="center">
 
-**Live:** https://weather.albinpraveen.com (Cloudflare Pages, custom domain) · https://weather-app-restored.pages.dev (Cloudflare Pages) · https://weather-app-restored.vercel.app (Vercel mirror)
+# 🌦️ Weather
 
-A responsive React dashboard with current conditions, a precipitation nowcast, hourly forecasts and a 7/14-day outlook. Uses Open-Meteo for weather, air quality and city search without API keys or a backend. Installable as a PWA.
+**A fast, beautiful weather dashboard — clean by default, everything one tap away.**
+
+[![Live](https://img.shields.io/badge/live-weather.albinpraveen.com-1f6fd0?style=for-the-badge)](https://weather.albinpraveen.com)
+[![React](https://img.shields.io/badge/React-19-61dafb?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
+[![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
+[![PWA](https://img.shields.io/badge/PWA-installable-5a0fc8?style=for-the-badge)](https://weather.albinpraveen.com)
+[![No API keys](https://img.shields.io/badge/API_keys-none_needed-2ea44f?style=for-the-badge)](#data-sources)
+
+[Open the app](https://weather.albinpraveen.com) ·
+[Simple view](https://weather.albinpraveen.com/?view=simple) ·
+[All features](https://weather.albinpraveen.com/?view=all) ·
+[Embed widget](https://weather.albinpraveen.com/?embed=1) ·
+[Kiosk mode](https://weather.albinpraveen.com/?kiosk=1)
+
+</div>
+
+![Weather dashboard — Simple view on desktop, London, Ontario](docs/screenshots/desktop-simple.svg)
+
+## What is this?
+
+A responsive, installable weather app that opens on **London, Ontario, Canada**
+and works for any place on Earth. No backend, no accounts, no API keys —
+everything runs in your browser on free, keyless weather APIs.
+
+The header has one big choice:
+
+- **Simple** — the clean dashboard: current conditions, hourly forecast,
+  today's highlights and the week ahead. Fast, calm, nothing extra.
+- **All features** — the full toolbox: radar & satellite, charts, air
+  quality, forecast-model comparison, scores & calculators, world clock
+  and more. Every module can be shown, hidden and reordered.
+
+Your choice is remembered. New visitors start in Simple.
+
+## Screenshots
+
+| All features (dark) | Phone |
+| --- | --- |
+| ![All features view in dark theme with 24-hour chart](docs/screenshots/desktop-all-dark.svg) | ![Simple view on a phone](docs/screenshots/phone-simple.svg) |
+
+*Real captures of the app showing live London, Ontario weather.*
 
 ## Features
 
-- Opens on **London, Ontario, Canada** by default (America/Toronto); city search (with arrow-key/Enter/Escape navigation) and optional browser geolocation (only on button tap) can change it, and your chosen place then persists
-- Dynamic sky: the left panel's gradient and animated layer (drizzle, rain, freezing pellets, snow, hail, storm flash, fog banks, stars, drifting clouds, dawn/dusk tints) — every WMO condition code has its own description, day/night icon and sky, including freezing rain/drizzle, hail and freezing fog; polar day/night are labeled instead of showing fake sunrise/sunset times follow the real condition and day/night; fully disabled with `prefers-reduced-motion` or in Settings
-- Theme Auto (by day/night) / Light / Dark, accent color presets + custom picker, compact/comfortable density, animations on/off — all persisted
-- "Today at a glance" insight banner derived from the forecast (next rain/snow or clearing, temperature swing, gusts, UV, what to wear) — labeled as forecast insight, not official alerts
-- Next-2-hours precipitation nowcast (Open-Meteo `minutely_15`) with start/stop summary; hidden where minutely data is unavailable
-- Hourly carousel with precipitation probability/amount, plus a 24h SVG chart (temperature line/area + precipitation-chance bars, hover/tap/keyboard tooltips, text summary)
-- Time-travel scrubber: preview any of the next 24 hours in the left panel, sky included, with "Back to now"
-- Highlights with gauges: humidity + dew point, wind compass + gusts, sun-arc with daylight progress, UV scale, clouds, pressure + 3h trend, visibility, precipitation now, air quality (US AQI, PM2.5/PM10, pollen where the API returns it — Europe only), approximate moon phase, golden-hour times
-- Activity scores (running, cycling, driving, outdoors) with the factors behind each score
-- Week view with Apple-Weather-style temperature range bars, precipitation chance, expandable day details, and a 7/14-day outlook toggle
-- Saved places: favorites + recents as chips, live compare cards for favorites, last location/unit/theme/wind-unit persisted in `localStorage`
-- Wind unit toggle km/h / mph / m/s; Celsius/Fahrenheit
-- Refresh button with "Updated" time, share/copy weather summary, downloadable PNG weather card
-- Opt-in browser notification when rain/snow is expected within 2 hours (only while the app is open; permission asked on click)
-- PWA: web app manifest + app-shell service worker (respects the `/weather/` subpath build); last successful forecast cached and shown labeled stale if a load fails/offline
-- Keyboard shortcuts: `/` focuses search, `r` refreshes
-- Original weather icon assets served locally
-- **Simple / All features** button in the header (shortcut `v`, deep link `?view=simple|all`, persisted): Simple is the clean original dashboard with extras hidden and extra API calls skipped; All features shows every module. New visitors start in Simple, your saved choice wins on return
-- Animated precipitation radar map (RainViewer frames over Esri World Gray Canvas tiles, full-card tile coverage at any width, play/pause/scrub/zoom, attribution shown; graceful message if radar is down)
-- Compared-to chips: same hour yesterday (past-days data) and same date last year (Open-Meteo archive), shown only when the data exists
-- Canadian comfort: Environment Canada humidex and wind chill cards, shown only inside their valid ranges
-- Plan ahead: best 2-hour outdoor window today/tomorrow with reasons, stargazing score for tonight, photography golden/blue-hour windows, solar & garden (sunshine, solar energy, soil temperature/moisture, evapotranspiration), rain/snow totals for 24/48h with a frost heads-up
-- Chart metric tabs: temperature, precipitation, wind, humidity, UV and pressure for the next 24 hours
-- Deep links: the view (place, unit, theme, language) syncs to the URL for sharing/bookmarking; `?embed=1` renders a compact widget and the header can copy an embed snippet
-- Voice readout of the forecast (speech synthesis, stop on second tap), PWA install button when the browser offers it
-- Custom alert thresholds in Settings (temperature below/above, rain chance) notified while the app is open, on top of the rain/snow alerts
-- Atmosphere, earth & space: cloud layers (low/mid/high), freezing level, CAPE/lifted index, boundary layer, vapour pressure deficit, snow depth, daylight duration, direct/diffuse radiation, clear-sky UV, multi-depth soil temperature/moisture, extended air pollutants (EU AQI, O₃, NO₂, SO₂, CO, dust, aerosol, ammonia, pollen peak), marine waves/swell/sea-surface/current/sea-level (coastal only — hides inland), river discharge, NOAA Kp aurora chance, elevation/coordinates/timezone with copy button
-- Forecast models: Best match vs GEM (Canada) vs GFS vs ECMWF vs ICON temperature lines with agreement score from real spread, plus GFS ensemble 10–90% uncertainty band
-- Scores & calculators: drone, ski/snow, beach and fishing scores; solar-yield estimate (panel kW input), rain-barrel catchment (roof m²), UV burn-time by skin type, heating/cooling degree days, black-ice/fog road risks, heat/cold exposure guidance, sun azimuth/elevation/shadow length, moon calendar
-- Radar layer toggle: precipitation / satellite (NASA GIBS — GOES-East GeoColor hourly over the Americas, VIIRS NOAA-20 daily true-color elsewhere, labeled with imagery time/date; RainViewer satellite has no frames)
-- Module layout customization: show/hide + reorder every All-features module, presets (Everything / Essentials / Outdoors / Data nerd) + reset, persisted; Simple view remains the master switch
-- AMOLED theme, high-contrast, larger text, colorblind-safe chart palette, glass intensity / card radius / font-size sliders
-- Command palette (Ctrl/⌘+K) and shortcuts help (`?`): view toggle, theme/language cycling, exports, kiosk, search and more
-- Fullscreen kiosk/clock screensaver (`?kiosk=1` or header button, Esc to exit), live tab title + dynamic temperature favicon, swipe between favorite cities, pull-to-refresh
-- Export forecast CSV/JSON and calendar .ics (golden hour, best window, rain window); settings export/import/reset JSON
-- World clock: current place, favorites and preset cities ticking live, plus search/preset chips to add your own cities (persisted, removable)
-- 12/24-hour and date-format settings, per-metric units (pressure hPa/inHg, precipitation mm/inches, visibility km/miles)
-- World-clock strip for favorite places, time-of-day greeting, print stylesheet
-- UI language toggle: English / Français / Malayalam for headings, buttons and settings (API weather descriptions stay in English)
+### 🌤️ The essentials (Simple)
+- Current temperature, feels-like, condition and local time, with a
+  **dynamic sky** that follows the real weather — animated rain, drizzle,
+  freezing pellets, snow, hail, fog, storm flashes, drifting clouds and
+  night stars. Every WMO condition code has its own description, day/night
+  icon and sky, including freezing rain, hail and polar day/night.
+- Hourly carousel with precipitation chance and amount.
+- Today's highlights: humidity & dew point, wind compass & gusts, UV scale,
+  sun arc with sunrise/sunset, clouds, pressure, visibility, air quality,
+  Canadian humidex / wind chill (shown only in their valid ranges).
+- 7- or 14-day outlook with temperature range bars and expandable days.
+- City search with keyboard navigation, optional geolocation (only when you
+  tap the locate button), °C/°F and wind-unit toggles.
 
-## Getting started
+### 🧰 Everything else (All features)
+- **Today at a glance** — plain-language insight from the forecast, plus a
+  next-2-hours precipitation nowcast and a 24-hour time-travel scrubber.
+- **24-hour chart** with temperature / precipitation / wind / humidity / UV /
+  pressure tabs.
+- **Radar & satellite** — animated RainViewer precipitation radar over Esri
+  base tiles, and NASA GIBS satellite imagery (GOES-East hourly over the
+  Americas, VIIRS daily elsewhere, always labeled with its imagery time).
+- **Plan ahead** — best outdoor window, stargazing and photography light,
+  solar & garden, rain/snow totals and frost heads-up, compared-to
+  yesterday / last year.
+- **Atmosphere, earth & space** — cloud layers, freezing level, CAPE, snow
+  depth, radiation, soil temperature/moisture, extended pollutants,
+  marine conditions (coastal only), river discharge, aurora (NOAA Kp),
+  elevation and coordinates.
+- **Forecast models** — Best match vs GEM vs GFS vs ECMWF vs ICON with an
+  agreement score and a GFS ensemble uncertainty band.
+- **Scores & calculators** — running, cycling, driving, drone, ski, beach
+  and fishing scores; solar yield, rain-barrel, UV burn-time and degree-day
+  calculators; black-ice/fog road risks; sun position and moon calendar.
+- **Places** — favorites, recents, compare cards and a searchable world
+  clock you can add your own cities to.
+- **Make it yours** — Auto/Light/Dark/AMOLED themes, matching accent colors,
+  density, glass and radius controls, high-contrast, larger text and
+  colorblind-safe charts, module layout presets, English / Français /
+  Malayalam UI.
+- **Power tools** — command palette (Ctrl/⌘+K), kiosk/clock mode, voice
+  readout, share link / PNG weather card / embed code, CSV/JSON/calendar
+  exports, settings export/import, opt-in rain/snow and custom-threshold
+  notifications while the app is open, print stylesheet.
 
-Use Node.js 22.12 or newer.
+### 📱 Everywhere
+- Installable **PWA** with offline app shell; the last forecast is cached
+  and clearly labeled stale if a load fails.
+- Layout tested from small phones to ultrawide, portrait and landscape,
+  with 44px touch targets, safe-area support and reduced-motion respect.
+- Deep links share the exact view (`?view=all&theme=dark&lat=…&lon=…`),
+  plus `?embed=1` widget and `?kiosk=1` screensaver modes.
+
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| `/` | Focus search |
+| `r` | Refresh weather |
+| `v` | Toggle Simple / All features |
+| `Ctrl/⌘ + K` | Command palette |
+| `?` | Shortcuts help |
+| `Esc` | Close dialogs / exit kiosk |
+| `↑` `↓` + `Enter` | Navigate search results and palette |
+
+## Run it locally
+
+Requires Node.js 22.12 or newer. No environment variables, no API keys.
 
 ```sh
 npm ci
 npm run dev
 ```
 
+```sh
+npm test          # unit + API-contract tests (Node's built-in runner)
+npm run build     # production build into dist/
+npm run preview   # preview the production build
+```
+
+## Deploy
+
+Any static host works — the build output is plain files in `dist/`.
+
+- **Cloudflare Pages** (production): build command `npm test && npm run build`,
+  output directory `dist`, Node 22+. Live at
+  [weather.albinpraveen.com](https://weather.albinpraveen.com).
+- **Vercel**: import the repo; `vercel.json` already runs tests and builds.
+- **Subdirectory hosting**: `WEATHER_BASE=/weather/ npm run build`, then
+  publish `dist/` under that path — manifest, service worker and icon paths
+  are base-relative, so the PWA works there too.
+
 ## Project structure
 
 ```text
 src/
-  components/   Weather dashboard and reusable presentation components
-  config/       Default location, units and refresh interval
+  components/   Dashboard modules (radar, charts, highlights, settings, …)
+  config/       Default location (London, Ontario), units, refresh interval
   hooks/        Forecast loading, refresh, error and stale-cache state
-  services/     Open-Meteo requests and response normalization
-  styles/       Responsive layout, dynamic sky and light/dark appearance
-  utils/        Formatting, insights, scores, astro, nowcast, storage, share card
+  services/     Keyless API clients + response normalization
+  styles/       Responsive layout, dynamic sky, light/dark/AMOLED themes
+  utils/        Formatting, insights, scores, astro, radar math, storage
   App.jsx       Dashboard composition
-  main.jsx      React entry point (+ service-worker registration)
+  main.jsx      Entry point, error boundary, service-worker registration
 public/
-  weather_icons/ Original PNG weather artwork
-  manifest.webmanifest, sw.js   PWA manifest and app-shell service worker
-test/           Unit and API contract tests
-index.html      HTML entry point
+  weather_icons/  Local weather artwork (day/night, every condition)
+  manifest.webmanifest, sw.js   PWA manifest + app-shell service worker
+docs/screenshots/  README screenshots (real captures)
+test/             Unit and API-contract tests
 ```
 
-## Testing and building
+## Data sources
 
-```sh
-npm test
-npm run build
-npm run preview
-```
+| Data | Source |
+| --- | --- |
+| Forecast, air quality, archive, geocoding, marine, ensemble, flood | [Open-Meteo](https://open-meteo.com) |
+| Precipitation radar frames | [RainViewer](https://www.rainviewer.com) |
+| Satellite imagery | [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) |
+| Radar base map | Esri World Gray Canvas — Tiles © Esri, Source: Esri, HERE, Garmin, © OpenStreetMap contributors |
+| Aurora Kp index | [NOAA SWPC](https://www.swpc.noaa.gov) |
+| Fonts / icons | Google Fonts, Font Awesome (CDN) |
 
-Vite generates browser-ready JavaScript and CSS in `dist/`. The output directory and installed dependencies are ignored by Git; never edit or commit generated bundles.
+City searches and selected coordinates are sent to Open-Meteo; location
+permission is requested only after pressing the location button, and
+notification permission only after opting in. Favorites, recents,
+preferences and the last forecast live only in your browser's
+`localStorage`.
 
-## Deployment
+## Honest limits
 
-Import this repository using the Vite preset on Vercel. The included `vercel.json` installs the locked dependencies, runs tests and builds to `dist/`. Both the root and the previous `/weather/` URL are supported.
+- Forecasts are estimates, **not official severe-weather alerts**. Insight
+  banners, scores, moon phase and best-window picks are transparent
+  approximations derived from the forecast data.
+- Some data is region-limited and the card simply hides when the API has
+  nothing real to show — pollen is Europe-only, marine data is coastal
+  only, satellite imagery outside the Americas is daily, not live.
+  Nothing is ever faked to fill a gap.
+- Notifications only fire while the app is open (no push server).
+- Open-Meteo's free tier has [usage limits](https://open-meteo.com/en/terms);
+  if it rate-limits, the app says so and shows your last forecast labeled
+  stale instead of breaking.
 
-For Cloudflare Pages use the same repository, Node.js 22+, build command `npm test && npm run build`, and output directory `dist`. No environment variables are required.
+## License
 
-For a static site hosted under a subdirectory, run `WEATHER_BASE=/weather/ npm run build` and publish the generated files to that subdirectory. The manifest, service worker and icon paths are base-relative, so the PWA works under a subpath too.
-
-## Weather data and privacy
-
-Weather, air quality, archive and geocoding are provided by [Open-Meteo](https://open-meteo.com/); radar frames by [RainViewer](https://www.rainviewer.com/), satellite imagery by [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/), over Esri World Gray Canvas base tiles (Tiles © Esri — Source: Esri, HERE, Garmin, © OpenStreetMap contributors). The keyless service has [usage limits and terms](https://open-meteo.com/en/terms). City searches and selected coordinates are sent to Open-Meteo; location permission is requested only after pressing the location button, and notification permission only after opting in under Settings. Favorites, recents, preferences and the last forecast are stored only in your browser's `localStorage`. The original Google Fonts and Font Awesome styles are loaded from their respective CDNs. Forecasts are estimates, not official severe-weather alerts; moon phase, golden/blue-hour times, activity/stargazing scores and best-window picks are transparent approximations derived from the forecast.
+No license file yet — all rights reserved by the author. Weather data
+remains under its providers' terms (see above).
