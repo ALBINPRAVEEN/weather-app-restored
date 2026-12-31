@@ -46,8 +46,8 @@ export function uvBurnMinutes(uv, skinType = 3) {
 export function roadRisks(current, hourly) {
   if (!current) return null;
   const next6 = (hourly || []).slice(0, 6);
-  const minTemp = Math.min(current.temp,
-    ...next6.map(h => h.temp).filter(Number.isFinite));
+  const temps = [current.temp, ...next6.map(h => h.temp)].filter(Number.isFinite);
+  const minTemp = temps.length ? Math.min(...temps) : null;
   const wet = (Number.isFinite(current.precipitation) && current.precipitation > 0) ||
     next6.some(h => Number.isFinite(h.precipitation) && h.precipitation > 0);
   const dewSpread = Number.isFinite(current.dew_point)
@@ -56,8 +56,8 @@ export function roadRisks(current, hourly) {
   const freezingPrecip = [48, 56, 57, 66, 67].includes(code) ||
     next6.some(h => [48, 56, 57, 66, 67].includes(h.weather?.[0]?.code));
   const blackIce = freezingPrecip ? "High"
-    : minTemp <= 1 && wet ? "High"
-    : minTemp <= 2 && (wet || (dewSpread !== null && dewSpread <= 1.5)) ? "Moderate"
+    : minTemp !== null && minTemp <= 1 && wet ? "High"
+    : minTemp !== null && minTemp <= 2 && (wet || (dewSpread !== null && dewSpread <= 1.5)) ? "Moderate"
     : minTemp <= 3 ? "Low" : "Minimal";
   const vis = current.visibility;
   const fog = code === 45 || code === 48 ? (Number.isFinite(vis) && vis >= 4000 ? "Moderate" : "High")
@@ -159,7 +159,7 @@ export function sunPosition(timestampSeconds, lat, lon) {
     - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma)
     - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
   const timeOffset = eqTime + 4 * lon;
-  const trueSolarTime = ((hourUtc * 60 + date.getUTCMinutes() + timeOffset) % 1440 + 1440) % 1440;
+  const trueSolarTime = ((hourUtc * 60 + timeOffset) % 1440 + 1440) % 1440;
   const hourAngle = (trueSolarTime / 4 - 180) * rad;
   const latRad = lat * rad;
   const cosZenith = Math.sin(latRad) * Math.sin(decl)

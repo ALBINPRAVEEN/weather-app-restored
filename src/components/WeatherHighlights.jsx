@@ -47,7 +47,7 @@ function SunArc({ current, timezone, daylightDuration }) {
   const daylight = polar === "polar-day" ? "24h of daylight — polar day"
     : polar === "polar-night" ? "0h of daylight — polar night"
     : Number.isFinite(current.sunrise) && Number.isFinite(current.sunset)
-      ? `${Math.floor((current.sunset - current.sunrise) / 3600)}h ${Math.round(((current.sunset - current.sunrise) % 3600) / 60)}m of daylight`
+      ? `${Math.floor(Math.round((current.sunset - current.sunrise) / 60) / 60)}h ${Math.round((current.sunset - current.sunrise) / 60) % 60}m of daylight`
       : null;
   const phase = polar ? (polar === "polar-day" ? "Sun stays up today" : "Sun stays below the horizon today")
     : progress === null ? null

@@ -63,7 +63,7 @@ export default function AtmosphereCards({ weather, location, unit }) {
           Number.isFinite(current.snow_depth) &&
             `Snow depth: ~${Math.round(current.snow_depth * 100)} cm`,
           Number.isFinite(today?.daylight_duration) &&
-            `Daylight today: ${Math.floor(today.daylight_duration / 3600)}h ${Math.round(today.daylight_duration % 3600 / 60)}m`,
+            `Daylight today: ${Math.floor(Math.round(today.daylight_duration / 60) / 60)}h ${Math.round(today.daylight_duration / 60) % 60}m`,
           Number.isFinite(today?.precip_hours) &&
             `Precipitation hours today: ${today.precip_hours}`,
           Number.isFinite(today?.wind_direction_dominant) &&

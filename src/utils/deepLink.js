@@ -3,7 +3,7 @@
 // widget for embedding elsewhere. Parsing is strict — bad params are
 // ignored rather than breaking the app.
 
-export const THEMES = ["auto", "light", "dark"];
+export const THEMES = ["auto", "light", "dark", "amoled"];
 export const LANGS = ["en", "fr", "ml"];
 
 export function parseDeepLink(search) {
@@ -28,6 +28,11 @@ export function parseDeepLink(search) {
 
 export function buildDeepLink(baseUrl, { location, unit, theme, lang, embed = false, view }) {
   const url = new URL(baseUrl);
+  url.searchParams.delete("kiosk");
+  if (!location) {
+    url.searchParams.delete("lat"); url.searchParams.delete("lon");
+    url.searchParams.delete("name"); url.searchParams.delete("country");
+  }
   if (location && Number.isFinite(location.lat) && Number.isFinite(location.lon)) {
     url.searchParams.set("lat", location.lat.toFixed(4));
     url.searchParams.set("lon", location.lon.toFixed(4));
@@ -46,7 +51,9 @@ export function buildDeepLink(baseUrl, { location, unit, theme, lang, embed = fa
 
 export function embedCode(baseUrl, view) {
   const src = buildDeepLink(baseUrl, { ...view, embed: true });
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const title = view.location?.name ? `Weather in ${view.location.name}` : "Weather";
-  return `<iframe src="${src}" title="${title}" width="360" height="480" ` +
+  return `<iframe src="${esc(src)}" title="${esc(title)}" width="360" height="480" ` +
     `style="border:0;border-radius:16px" loading="lazy"></iframe>`;
 }

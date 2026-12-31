@@ -3,6 +3,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 // Ctrl/Cmd+K command palette + shortcuts help. Commands are supplied by
 // App so they always act on live state.
 export function ShortcutsHelp({ onClose }) {
+  useEffect(() => {
+    const onKey = e => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const rows = [
     ["/", "Focus search"], ["r", "Refresh weather"],
     ["v", "Toggle Simple / All features"],
@@ -31,6 +36,11 @@ export default function CommandPalette({ commands, onClose }) {
   const [active, setActive] = useState(0);
   const inputRef = useRef(null);
   useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => {
+    const onKey = e => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? commands.filter(c =>

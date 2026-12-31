@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_LOCATION, REFRESH_INTERVAL_MS } from "../config/defaults.js";
 import getWeather from "../services/weatherApi.js";
-import { isValidPlace, loadJSON, saveJSON } from "../utils/storage.js";
+import { isValidPlace, loadJSON, placeKey, saveJSON } from "../utils/storage.js";
 
 // Loads weather for the selected place, auto-refreshes hourly, and keeps
 // the last successful forecast in localStorage so a failed/offline load
@@ -39,7 +39,15 @@ export default function useWeatherForecast(initialLocation, extras = true) {
         // cached forecast, marked stale so the UI can say so honestly.
         if (!resultRef.current) {
           const cached = loadJSON("last-forecast", null);
-          if (cached?.weather?.current && isValidPlace(cached.location)) {
+          // Only reuse the cache for the SAME place, and only when its
+          // shape is complete enough that rendering cannot crash.
+          const w = cached?.weather;
+          const shapeOk = w?.current && Number.isFinite(w.current.temp) &&
+            Array.isArray(w.current.weather) && w.current.weather[0]?.description &&
+            Array.isArray(w.hourly) && Array.isArray(w.daily) &&
+            typeof w.timezone === "string";
+          if (shapeOk && isValidPlace(cached.location) &&
+              placeKey(cached.location) === placeKey(location)) {
             setResult({ ...cached, stale: true });
           }
         } else {

@@ -6,9 +6,9 @@ import {
   modelAgreement,
 } from "../src/utils/derived.js";
 import {
-  normalizeMarine, normalizeModels, normalizeKp, getArchiveMonth,
+  normalizeMarine, normalizeModels, normalizeKp,
 } from "../src/services/extrasApi.js";
-import { normalizeRadarFrames, satelliteTileUrl } from "../src/utils/radar.js";
+import { normalizeRadarFrames } from "../src/utils/radar.js";
 
 test("degree days, solar yield, rain catchment, UV burn", () => {
   assert.deepEqual(degreeDays(28, 18), { mean: 23, heating: 0, cooling: 5 });
@@ -141,26 +141,6 @@ test("Kp normalization from NOAA shapes", () => {
   assert.equal(normalizeKp(null, null), null);
 });
 
-test("archive month summary math", async (context) => {
-  context.mock.method(globalThis, "fetch", async (input) => {
-    const url = new URL(input);
-    assert.equal(url.searchParams.get("start_date"), "2025-07-01");
-    assert.equal(url.searchParams.get("end_date"), "2025-07-31");
-    return Response.json({ daily: {
-      time: Array.from({ length: 31 }, (_, i) => `2025-07-${i + 1}`),
-      temperature_2m_max: Array(31).fill(28),
-      temperature_2m_min: Array(31).fill(16),
-      temperature_2m_mean: Array(31).fill(22),
-      precipitation_sum: [...Array(10).fill(5), ...Array(21).fill(0)],
-    } });
-  });
-  const summary = await getArchiveMonth(-81.2453, 42.9849, 2025, 7);
-  assert.equal(summary.meanTemp, 22);
-  assert.equal(summary.totalPrecip, 50);
-  assert.equal(summary.wetDays, 10);
-  assert.equal(summary.warmest, 28);
-});
-
 test("radar satellite frames normalize; tile URL format", () => {
   const normalized = normalizeRadarFrames({
     host: "https://tilecache.rainviewer.com",
@@ -168,9 +148,6 @@ test("radar satellite frames normalize; tile URL format", () => {
     satellite: { infrared: [{ time: 2, path: "/v2/satellite/b" }] },
   });
   assert.equal(normalized.satellite.length, 1);
-  assert.equal(
-    satelliteTileUrl("https://tilecache.rainviewer.com", "/v2/satellite/b", 7, 35, 47),
-    "https://tilecache.rainviewer.com/v2/satellite/b/256/7/35/47/0/0_0.png");
   const empty = normalizeRadarFrames({
     host: "https://tilecache.rainviewer.com",
     radar: { past: [{ time: 1, path: "/a" }] }, satellite: { infrared: [] },

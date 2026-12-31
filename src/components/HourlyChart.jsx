@@ -62,7 +62,21 @@ export default function HourlyChart({ weather, unit, windUnit = "km/h", lang = "
   }[metric];
 
   const values = hours.map(metricDef.value).filter(Number.isFinite);
-  if (values.length < 2) return null;
+  if (values.length < 2) {
+    return (
+      <section className="hourly-chart-card" aria-label={t(lang, "chartTitle")}>
+        <div className="chart-head"><h3>{t(lang, "chartTitle")}</h3></div>
+        <div className="chart-tabs" role="group" aria-label="Chart metric">
+          {METRICS.map(m => (
+            <button key={m.key} type="button" aria-pressed={metric === m.key}
+              className={metric === m.key ? "active" : ""}
+              onClick={() => { setMetric(m.key); setActive(null); }}>{m.label}</button>
+          ))}
+        </div>
+        <p className="h-sub">No {METRICS.find(m => m.key === metric).label.toLowerCase()} data for the next 24 hours — pick another metric.</p>
+      </section>
+    );
+  }
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = Math.max(metricDef.minSpan, max - min);
@@ -77,7 +91,8 @@ export default function HourlyChart({ weather, unit, windUnit = "km/h", lang = "
     const v = metricDef.value(h);
     return Number.isFinite(v) ? { x: x(i), y: y(v), v, hour: h, i } : null;
   }).filter(Boolean);
-  const line = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const line = points.map((p, i) =>
+    `${i === 0 || p.i !== points[i - 1].i + 1 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
   const area = `${line} L${points[points.length - 1].x.toFixed(1)},${baseline} L${points[0].x.toFixed(1)},${baseline} Z`;
   const maxChance = Math.max(...hours.map(h => h.precipProbability ?? 0));
   const metricLabel = METRICS.find(m => m.key === metric).label;
@@ -127,7 +142,8 @@ export default function HourlyChart({ weather, unit, windUnit = "km/h", lang = "
                 width={W / hours.length} height={H}
                 onMouseEnter={() => setActive(i)} onClick={() => setActive(i)} />
               {i % 4 === 0 && (
-                <text className="chart-axis" x={x(i)} y={H - 12} textAnchor="middle">
+                <text className="chart-axis" x={x(i)} y={H - 12}
+                  textAnchor={i === 0 ? "start" : i === hours.length - 1 ? "end" : "middle"}>
                   {formatLocalTime(h.dt, weather.timezone).replace(":00 ", " ")}
                 </text>
               )}

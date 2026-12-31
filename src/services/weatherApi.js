@@ -35,21 +35,27 @@ function urlWithParams(endpoint, params) {
 
 async function getJSON(url, signal) {
   // Bound waiting time even on a network connection that never responds.
-  const timeout = AbortSignal.timeout(12000);
-  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const timeout = AbortSignal.timeout ? AbortSignal.timeout(12000) : null;
+  const requestSignal = signal && timeout && AbortSignal.any
+    ? AbortSignal.any([signal, timeout]) : (signal || timeout || undefined);
   let response;
   try {
     response = await fetch(url, { signal: requestSignal });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new Error(timeout.aborted ? "The weather service timed out. Please try again." : "Unable to contact the weather service. Check your connection and try again.");
+    throw new Error(timeout?.aborted ? "The weather service timed out. Please try again." : "Unable to contact the weather service. Check your connection and try again.");
   }
   if (!response.ok) {
     if (response.status === 429) throw new Error("Weather service is busy. Please try again shortly.");
     throw new Error("Weather service is temporarily unavailable. Please try again.");
   }
-  const data = await response.json();
-  if (data.error) throw new Error("Weather service could not return data for this request.");
+  let data;
+  try { data = await response.json(); } catch {
+    throw new Error("Weather service returned an unreadable response. Please try again.");
+  }
+  if (!data || typeof data !== "object" || data.error) {
+    throw new Error("Weather service could not return data for this request.");
+  }
   return data;
 }
 
@@ -216,8 +222,8 @@ export function normalizeWeather(data) {
               return current.is_day !== 0;
             })())],
           }))
-          .filter(slot => slot.dt >= current.time - 900)
-          .slice(0, 9)
+          .filter(slot => slot.dt + 900 > current.time)
+          .slice(0, 8)
       : [],
     // Same hour yesterday, from past_days hourly data (null if absent).
     history: (() => {

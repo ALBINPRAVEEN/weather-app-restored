@@ -49,8 +49,8 @@ test("normalizes Open-Meteo response using the original UI shape", () => {
   assert.equal(weather.daily[0].precip_probability_max, 80);
   assert.equal(weather.daily[0].uv_max, 1.2);
   assert.equal(weather.daily[1].sunset, t+96400);
-  assert.equal(weather.minutely.length, 4);
-  assert.equal(weather.minutely[0].dt, t-900);
+  assert.equal(weather.minutely.length, 3); // elapsed slot excluded
+  assert.equal(weather.minutely[0].dt, t);
   assert.equal(weather.airQuality, null);
 });
 

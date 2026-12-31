@@ -86,7 +86,7 @@ export function windDirectionLabel(degrees) {
 }
 
 export function uvCategory(uv) {
-  if (!Number.isFinite(uv)) return null;
+  if (!Number.isFinite(uv) || uv < 0) return null;
   if (uv < 3) return "Low";
   if (uv < 6) return "Moderate";
   if (uv < 8) return "High";
@@ -95,7 +95,7 @@ export function uvCategory(uv) {
 }
 
 export function aqiCategory(aqi) {
-  if (!Number.isFinite(aqi)) return null;
+  if (!Number.isFinite(aqi) || aqi < 0) return null;
   if (aqi <= 50) return "Good";
   if (aqi <= 100) return "Moderate";
   if (aqi <= 150) return "Unhealthy for sensitive groups";
@@ -105,7 +105,7 @@ export function aqiCategory(aqi) {
 }
 
 export function formatVisibility(meters) {
-  if (!Number.isFinite(meters)) return "—";
+  if (!Number.isFinite(meters) || meters < 0) return "—";
   if (meters >= 10000) return `${Math.round(meters / 1000)} km`;
   if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
   return `${Math.round(meters)} m`;
@@ -149,8 +149,6 @@ export function precipKindLabel(code) {
 export const isWetCode = code =>
   ["drizzle", "rain", "freezing", "snow", "storm", "hail"].includes(conditionKind(code))
   && Number.isFinite(code);
-export const isFreezingCode = code => conditionKind(code) === "freezing" || code === 48;
-export const isStormCode = code => code === 95 || code === 96 || code === 99;
 
 /** Font Awesome glyph per condition (day/night aware for clear/cloud). */
 export function conditionFaIcon(code, isDay = true) {

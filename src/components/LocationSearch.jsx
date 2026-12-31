@@ -58,7 +58,8 @@ export default function LocationSearch({ onSelect, inputRef, lang = "en" }) {
   }
 
   return (
-    <div className="search-wrapper">
+    <div className="search-wrapper"
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <form className="input-group" onSubmit={(e) => { e.preventDefault(); if (places.length) choose(places[0]); else setOpen(true); }}>
         <button className="location-button" type="button" onClick={locate} disabled={locating} aria-label="Use my location" title="Use my location">
           <i className="fa-solid fa-location-crosshairs location-icon" aria-hidden="true" />
