@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import getWeather from "../services/weatherApi.js";
 import { formatLocalTime, formatTemperature, weatherIcon } from "../utils/formatWeather.js";
 import { greeting } from "../utils/exporters.js";
+import { buildWorldClockRows, formatWorldTime, formatWorldDate } from "../utils/worldClock.js";
 
 // Fullscreen kiosk / clock screensaver: big local time, current
 // weather, next hours. Exit button or Esc; respects reduced motion
@@ -63,51 +64,71 @@ export function KioskMode({ weather, location, unit, onExit }) {
   );
 }
 
-// World-clock strip for favorite places: live local time + temp each.
-export function WorldClock({ favorites, unit, onSelect }) {
-  const [rows, setRows] = useState([]);
+// World clock: current place first, then favorites (with live temp),
+// then preset world cities — never an empty dead section. Times tick
+// live in real IANA zones and respect the 12/24h setting.
+export function WorldClock({ favorites, unit, onSelect, currentPlace,
+  currentTimezone, currentWeather, timeFormat = "12h" }) {
+  const [favWeather, setFavWeather] = useState({});
   const [now, setNow] = useState(Date.now());
-  const places = (favorites || []).slice(0, 6);
+  const rows = buildWorldClockRows({
+    current: currentPlace ? { ...currentPlace, timezone: currentTimezone } : null,
+    favorites: favorites || [],
+  });
+  const favKey = (favorites || []).map(f => `${f.lat},${f.lon}`).join("|");
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30000);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
-    if (!places.length) { setRows([]); return undefined; }
+    const favs = (favorites || []).slice(0, 6);
+    if (!favs.length) { setFavWeather({}); return undefined; }
     const controller = new AbortController();
-    Promise.all(places.map(place =>
+    favs.forEach(place => {
       getWeather(place.lon, place.lat, controller.signal, { extras: false })
-        .then(weather => ({ place, weather }))
-        .catch(() => null)))
-      .then(results => {
-        if (!controller.signal.aborted) setRows(results.filter(Boolean));
-      });
+        .then(weather => {
+          if (!controller.signal.aborted)
+            setFavWeather(prev => ({ ...prev, [`${place.lat},${place.lon}`]: weather }));
+        })
+        .catch(() => {});
+    });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [favorites]);
+  }, [favKey]);
 
-  if (!places.length) {
-    return <p className="forecast-unavailable">
-      Save favorite places (star) and their local times will show here.
-    </p>;
-  }
   return (
     <div className="world-clock-strip">
-      {rows.map(({ place, weather }) => (
-        <button key={`${place.lat},${place.lon}`} type="button" className="world-clock-card"
-          onClick={() => onSelect(place)}
-          aria-label={`${place.name}, ${formatLocalTime(now / 1000, weather.timezone)}, ${formatTemperature(weather.current.temp, unit)} degrees`}>
-          <strong>{place.name}</strong>
-          <span className="world-clock-time">
-            {formatLocalTime(now / 1000, weather.timezone)}
-          </span>
-          <span>{formatTemperature(weather.current.temp, unit)}°{unit} ·
-            {" "}{weather.current.weather[0].description}</span>
-        </button>
-      ))}
-      {!rows.length && <p role="status" className="forecast-unavailable">Loading world clock…</p>}
+      {rows.map(({ place, timezone, kind }) => {
+        const weather = kind === "current" ? null
+          : favWeather[`${place.lat},${place.lon}`];
+        const tz = timezone || weather?.timezone || null;
+        const time = formatWorldTime(now, tz, timeFormat);
+        const date = formatWorldDate(now, tz);
+        const temp = kind === "current" ? currentWeather?.temp : weather?.current?.temp;
+        const desc = kind === "current"
+          ? currentWeather?.weather?.[0]?.description
+          : weather?.current?.weather?.[0]?.description;
+        return (
+          <button key={`${kind}:${place.lat},${place.lon}`} type="button"
+            className={`world-clock-card${kind === "current" ? " current" : ""}`}
+            onClick={() => onSelect(place)}
+            aria-label={`${place.name}${kind === "current" ? " (current place)" : ""}${time ? `, ${time}` : ""}`}>
+            <strong>
+              {kind === "favorite" && <i className="fa-solid fa-star" aria-hidden="true" />}
+              {place.name}
+              {kind === "current" && <span className="world-clock-badge">Here</span>}
+            </strong>
+            <span className="world-clock-time">{time || "—"}</span>
+            <span>
+              {date}
+              {Number.isFinite(temp) && <> · {formatTemperature(temp, unit)}°{unit}</>}
+              {desc && <> · <span className="capitalize">{desc}</span></>}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

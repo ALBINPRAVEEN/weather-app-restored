@@ -17,7 +17,7 @@ export const MODULES = [
   { id: "models", label: "Forecast models" },
   { id: "calculators", label: "Scores & calculators" },
   { id: "explore", label: "Explore & plan" },
-  { id: "worldclock", label: "World clock (favorites)" },
+  { id: "worldclock", label: "World clock" },
   { id: "compare", label: "Compare saved places" },
 ];
 

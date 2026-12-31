@@ -706,7 +706,7 @@ export default function App() {
                 outlookDays={settings.outlookDays} />),
             radar: section(t(settings.lang, "radar"),
               <RadarMap location={result?.location || location} timezone={weather?.timezone}
-                lang={settings.lang} animations={settings.animations} />),
+                lang={settings.lang} animations={settings.animations} isDark={isDark} />),
             planner: section(t(settings.lang, "planAhead"),
               <PlannerCards weather={weather} unit={unit} lang={settings.lang} />),
             atmosphere: section(t(settings.lang, "atmosphere"),
@@ -724,7 +724,9 @@ export default function App() {
             explore: section(t(settings.lang, "explore"),
               <ExplorePlanner weather={weather} location={result?.location || location} unit={unit} />),
             worldclock: section("World clock",
-              <WorldClock favorites={favorites} unit={unit} onSelect={chooseLocation} />),
+              <WorldClock favorites={favorites} unit={unit} onSelect={chooseLocation}
+                currentPlace={result?.location || location} currentTimezone={weather?.timezone}
+                currentWeather={weather?.current} timeFormat={settings.timeFormat} />),
             compare: weather && <ComparePlaces favorites={favorites}
               currentPlace={result.location} unit={unit} onSelect={chooseLocation} />,
           };

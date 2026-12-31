@@ -5,7 +5,7 @@ import { humidex, windChill, precipitationTotals, frostHeadsUp, temperatureDelta
 import { hourScore, bestWindow, splitTodayTomorrow, stargazing, photographyLight }
   from "../src/utils/planner.js";
 import { parseDeepLink, buildDeepLink, embedCode } from "../src/utils/deepLink.js";
-import { lonLatToTileFraction, osmTileUrl, radarTileUrl, normalizeRadarFrames }
+import { lonLatToTileFraction, baseTileUrl, BASEMAP_ATTRIBUTION, radarTileUrl, normalizeRadarFrames }
   from "../src/utils/radar.js";
 import { t, languageKeys } from "../src/utils/i18n.js";
 import { normalizeWeather, getLastYearTemp } from "../src/services/weatherApi.js";
@@ -163,9 +163,14 @@ test("radar tile math and frame normalization", () => {
   const frac = lonLatToTileFraction(-81.2453, 42.9849, 7);
   assert.equal(Math.floor(frac.x), 35);
   assert.equal(Math.floor(frac.y), 47);
-  assert.equal(osmTileUrl(7, 35, 47), "https://tile.openstreetmap.org/7/35/47.png");
-  assert.equal(osmTileUrl(7, 35, -1), null);
-  assert.match(osmTileUrl(7, 128 + 35, 47), /\/7\/35\/47\.png$/); // x wraps
+  // Esri order is z/y/x; London ON at z7 is x35 y47.
+  assert.equal(baseTileUrl(7, 35, 47),
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/7/47/35");
+  assert.match(baseTileUrl(7, 35, 47, { dark: true }), /World_Dark_Gray_Base/);
+  assert.match(baseTileUrl(7, 35, 47, { labels: true }), /World_Light_Gray_Reference/);
+  assert.equal(baseTileUrl(7, 35, -1), null);
+  assert.match(baseTileUrl(7, 128 + 35, 47), /\/7\/47\/35$/); // x wraps
+  assert.match(BASEMAP_ATTRIBUTION, /Esri.*HERE.*Garmin.*OpenStreetMap/);
   assert.equal(
     radarTileUrl("https://tilecache.rainviewer.com", "/v2/radar/abc", 7, 35, 47),
     "https://tilecache.rainviewer.com/v2/radar/abc/256/7/35/47/2/1_1.png");
