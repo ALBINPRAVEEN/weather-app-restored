@@ -1394,3 +1394,37 @@ button, a, label, input, select { touch-action: manipulation; }
   .world-clock-search { max-width:100%; }
   .world-clock-main { padding:1.3rem; }
 }
+
+/* Explore & plan detail (trip legs, hourly strip, commute bars) */
+.trip-form { display:flex; flex-direction:column; gap:.8rem; }
+.place-search label { display:flex; flex-direction:column; gap:.4rem; font-size:1.3rem; color:var(--muted); }
+.place-search input { width:100%; max-width:100%; box-sizing:border-box; padding:.7rem 1rem;
+  border-radius:10px; border:1px solid var(--track); background:transparent;
+  color:inherit; font:inherit; font-size:1.45rem; }
+.place-chosen { margin:.4rem 0 0; font-size:1.4rem; font-weight:600; }
+.place-chosen i { color:var(--accent); }
+.chip-active { outline:2px solid var(--accent); outline-offset:1px; }
+.trip-legs { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin:.8rem 0; }
+.trip-leg { background:var(--track); border-radius:14px; padding:1rem 1.2rem; min-width:0; }
+.trip-leg h4 { margin:0 0 .4rem; font-size:1.45rem; }
+.trip-leg-main { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin:0; font-size:1.4rem; }
+.trip-leg-main strong { font-size:2.2rem; }
+.detail-key { color:var(--muted); font-weight:600; }
+.hazard-line { color:color-mix(in srgb, var(--accent) 70%, #b00020); font-weight:600; }
+.dark .hazard-line { color:color-mix(in srgb, var(--accent) 45%, #ffb3ab); }
+.trip-hourly { display:flex; gap:.6rem; overflow-x:auto; padding:.4rem .1rem .8rem;
+  scrollbar-width:thin; }
+.trip-hour { flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:.15rem;
+  background:var(--track); border-radius:12px; padding:.6rem .7rem; font-size:1.3rem; min-width:5.6rem; }
+.trip-hour small { color:var(--muted); font-size:1.15rem; white-space:nowrap; }
+.trip-hour-arrival { outline:2px solid var(--accent); }
+.commute-bars { display:flex; align-items:flex-end; gap:.45rem; height:7.2rem; margin:.8rem 0 .2rem; }
+.commute-bar-wrap { flex:1; display:flex; flex-direction:column; align-items:center;
+  justify-content:flex-end; height:100%; gap:.3rem; min-width:0; }
+.commute-bar { width:100%; max-width:2.2rem; border-radius:6px 6px 2px 2px;
+  background:color-mix(in srgb, var(--accent) 78%, transparent); }
+.commute-bar-wrap small { color:var(--muted); font-size:1.05rem; white-space:nowrap; }
+@media (max-width:640px) {
+  .trip-legs { grid-template-columns:1fr; }
+  .commute-bar-wrap small { font-size:.95rem; }
+}

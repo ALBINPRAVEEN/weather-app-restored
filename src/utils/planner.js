@@ -122,3 +122,165 @@ export function photographyLight(sunrise, sunset) {
     blueEvening: { start: sunset, end: sunset + 1800 },
   };
 }
+
+/** Straight-line (great-circle) distance between two places, in km. */
+export function haversineKm(a, b) {
+  if (![a?.lat, a?.lon, b?.lat, b?.lon].every(Number.isFinite)) return null;
+  const rad = deg => deg * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h))));
+}
+
+/** UTC offset of an IANA timezone at a moment, in minutes. */
+export function tzOffsetMinutes(timeZone, dtSeconds) {
+  if (!timeZone || !Number.isFinite(dtSeconds)) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone, hourCycle: "h23", year: "numeric", month: "2-digit",
+      day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    }).formatToParts(dtSeconds * 1000);
+    const get = type => Number(parts.find(p => p.type === type)?.value);
+    const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"),
+      get("hour") % 24, get("minute"), get("second")) / 1000;
+    return Math.round((asUtc - dtSeconds) / 60);
+  } catch { return null; }
+}
+
+/** Human timezone difference: destination relative to origin. */
+export function tzDifferenceLabel(fromTz, toTz, dtSeconds) {
+  const from = tzOffsetMinutes(fromTz, dtSeconds);
+  const to = tzOffsetMinutes(toTz, dtSeconds);
+  if (from === null || to === null) return null;
+  const diff = to - from;
+  if (diff === 0) return "same timezone";
+  const hours = Math.abs(diff) / 60;
+  const text = Number.isInteger(hours) ? `${hours}h` : `${hours.toFixed(1)}h`;
+  return `${text} ${diff > 0 ? "ahead" : "behind"}`;
+}
+
+/** Index of the hourly entry nearest a target timestamp (or -1). */
+export function nearestHourIndex(hourly, targetDt) {
+  if (!Array.isArray(hourly) || !hourly.length || !Number.isFinite(targetDt)) return -1;
+  let best = 0;
+  hourly.forEach((hour, i) => {
+    if (Math.abs(hour.dt - targetDt) < Math.abs(hourly[best].dt - targetDt)) best = i;
+  });
+  return best;
+}
+
+/**
+ * Ranked non-overlapping 2-hour windows (best first, runner-ups at
+ * least 2 hours apart so they are real alternatives).
+ */
+export function rankedWindows(hours, limit = 3) {
+  const list = (Array.isArray(hours) ? hours : []).filter(h => Number.isFinite(h?.temp));
+  const candidates = [];
+  for (let i = 0; i < list.length - 1; i += 1) {
+    const pair = [list[i], list[i + 1]];
+    candidates.push({
+      start: pair[0].dt, end: pair[1].dt + 3600,
+      score: Math.round(((hourScore(pair[0]) + hourScore(pair[1])) / 2) * 10) / 10,
+      reasons: windowReasons(pair),
+    });
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  const picked = [];
+  for (const candidate of candidates) {
+    if (picked.every(p => Math.abs(p.start - candidate.start) >= 7200)) {
+      picked.push(candidate);
+      if (picked.length >= limit) break;
+    }
+  }
+  return picked;
+}
+
+/** Per-hour commute scores with short reasons, for the mini-bars. */
+export function commuteBreakdown(hours) {
+  return (Array.isArray(hours) ? hours : [])
+    .filter(h => Number.isFinite(h?.temp))
+    .map(hour => ({
+      dt: hour.dt,
+      score: hourScore(hour),
+      reasons: windowReasons([hour]),
+      code: hour.weather?.[0]?.code ?? null,
+    }));
+}
+
+/** Hazard flags for one forecast hour (empty when benign). */
+export function hazardFlags(hour) {
+  if (!hour) return [];
+  const flags = [];
+  const code = hour.weather?.[0]?.code;
+  if (code === 96 || code === 99) flags.push("hail");
+  else if (code === 95) flags.push("thunderstorm");
+  if ([56, 57, 66, 67, 48].includes(code)) flags.push("ice / freezing precipitation");
+  if ([71, 73, 75, 77, 85, 86].includes(code)) flags.push("snow");
+  if ([65, 82].includes(code) ||
+      (Number.isFinite(hour.precipitation) && hour.precipitation >= 7.5)) {
+    flags.push("heavy rain");
+  }
+  if (code === 45 || code === 48 ||
+      (Number.isFinite(hour.visibility) && hour.visibility < 1000)) flags.push("fog / low visibility");
+  const gustsKmh = Number.isFinite(hour.wind_gusts) ? hour.wind_gusts * 3.6 : 0;
+  if (gustsKmh >= 70) flags.push(`damaging gusts ${Math.round(gustsKmh)} km/h`);
+  else if (gustsKmh >= 50) flags.push(`strong gusts ${Math.round(gustsKmh)} km/h`);
+  const feels = Number.isFinite(hour.feels_like) ? hour.feels_like : hour.temp;
+  if (Number.isFinite(feels) && feels <= -20) flags.push("dangerous wind chill");
+  if (Number.isFinite(feels) && feels >= 38) flags.push("dangerous heat");
+  if (Number.isFinite(hour.uvi) && hour.uvi >= 8) flags.push("very high UV");
+  return flags;
+}
+
+/** Outfit/packing hint from arrival feels-like + precipitation kind. */
+export function packingHint(hour) {
+  if (!hour || !Number.isFinite(hour.temp)) return null;
+  const feels = Number.isFinite(hour.feels_like) ? hour.feels_like : hour.temp;
+  let base;
+  if (feels <= -10) base = "Heavy winter coat, hat, gloves and insulated boots";
+  else if (feels <= 0) base = "Warm coat, hat and gloves";
+  else if (feels <= 8) base = "Proper jacket with layers underneath";
+  else if (feels <= 16) base = "Light jacket or sweater";
+  else if (feels <= 24) base = "T-shirt weather for most people";
+  else base = "Light clothing, sunscreen and water";
+  const code = hour.weather?.[0]?.code;
+  const chance = Number.isFinite(hour.precipProbability) ? hour.precipProbability : 0;
+  if ([71, 73, 75, 77, 85, 86].includes(code)) base += "; waterproof boots for snow";
+  else if ([56, 57, 66, 67, 48].includes(code)) base += "; grippy footwear — ice likely";
+  else if (chance >= 50) base += "; pack a rain jacket or umbrella";
+  else if (chance >= 30) base += "; a compact umbrella is worth it";
+  if (Number.isFinite(hour.uvi) && hour.uvi >= 6) base += "; sunscreen for UV " + Math.round(hour.uvi);
+  return base + ".";
+}
+
+/**
+ * Best flexible departure: try shifting departure by whole hours
+ * (-3h..+6h, never into the past) and score departure+arrival hours.
+ * Returns null when the chosen time is already best.
+ */
+export function bestDepartureShift({ fromHourly, destHourly, departureDt, travelSeconds, nowDt }) {
+  if (!fromHourly?.length || !destHourly?.length) return null;
+  const scoreAt = shiftHours => {
+    const dep = nearestHourIndex(fromHourly, departureDt + shiftHours * 3600);
+    const arr = nearestHourIndex(destHourly, departureDt + shiftHours * 3600 + travelSeconds);
+    if (dep < 0 || arr < 0) return null;
+    const depScore = hourScore(fromHourly[dep]);
+    const arrScore = hourScore(destHourly[arr]);
+    if (depScore === null || arrScore === null) return null;
+    return Math.round(((depScore + arrScore) / 2) * 10) / 10;
+  };
+  const chosen = scoreAt(0);
+  if (chosen === null) return null;
+  let best = null;
+  for (let shift = -3; shift <= 6; shift += 1) {
+    if (shift === 0) continue;
+    if (Number.isFinite(nowDt) && departureDt + shift * 3600 < nowDt - 1800) continue;
+    const score = scoreAt(shift);
+    if (score !== null && score > chosen && (!best || score > best.score)) {
+      best = { shiftHours: shift, score, chosenScore: chosen };
+    }
+  }
+  return best;
+}
