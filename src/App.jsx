@@ -722,7 +722,7 @@ export default function App() {
                 calc={settings.calc}
                 onCalcChange={calc => setSettings(prev => ({ ...prev, calc }))} />),
             explore: section(t(settings.lang, "explore"),
-              <ExplorePlanner weather={weather} location={result?.location || location} unit={unit} />),
+              <ExplorePlanner weather={weather} location={result?.location || location} unit={unit} lang={settings.lang} windUnit={settings.windUnit} />),
             worldclock: section("World clock",
               <WorldClock favorites={favorites} unit={unit} onSelect={chooseLocation}
                 currentPlace={result?.location || location} currentTimezone={weather?.timezone}
