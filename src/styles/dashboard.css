@@ -1436,3 +1436,40 @@ button, a, label, input, select { touch-action: manipulation; }
   .dark .h-card, .dark .activity-card, .dark .forecast-card {
     background: #fff !important; color: #111 !important; }
 }
+
+/* ============================================================
+   Overlay stacking fix (search dropdown screenshot):
+   every .col-left child shared z-index:1, so later siblings
+   (recent chips, hero weather icon) painted OVER the absolute
+   search dropdown. One explicit stacking scale now:
+   sky 0 < content 1 < sticky header 40 < dropdowns 70
+   < modal/palette 80 < kiosk 90.
+   ============================================================ */
+.col-left { z-index: 45; }
+.col-left > .search-wrapper { z-index: 70; }
+.col-left > .saved-places { z-index: 1; }
+.weather-icon { position: relative; z-index: 1; pointer-events: none; }
+.search-results {
+  z-index: 70;
+  border: 1px solid var(--card-border, rgba(0,0,0,.08));
+  box-shadow: 0 18px 45px rgba(10,20,40,.28);
+}
+.search-results button strong, .search-results button small {
+  overflow-wrap: anywhere;
+}
+.dark .search-results button.active-option,
+.dark .search-results button:hover,
+.dark .search-results button:focus-visible {
+  background: color-mix(in srgb, var(--accent) 32%, #232b39);
+}
+.search-results button.active-option {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+/* World-clock autocomplete: tools row must stack above the
+   clock cards that follow it (same overlap pattern). */
+.world-clock { position: relative; }
+.world-clock-tools { position: relative; z-index: 70; }
+.world-clock-results { z-index: 70; }
+.world-clock-strip { position: relative; z-index: 1; }
+/* Chart tooltip above chart lines/cards content. */
+.chart-tooltip { z-index: 10; pointer-events: none; }

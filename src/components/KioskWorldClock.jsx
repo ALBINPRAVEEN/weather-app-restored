@@ -102,6 +102,12 @@ export function WorldClock({ favorites, unit, onSelect, currentPlace,
   const [searchMsg, setSearchMsg] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
 
+  useEffect(() => {
+    if (activeIndex >= 0 && results[activeIndex]) {
+      document.getElementById(`world-clock-option-${results[activeIndex].id}`)
+        ?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeIndex, results]);
   useEffect(() => saveJSON("world-clock-cities", custom), [custom]);
   useEffect(() => saveJSON("world-clock-hidden", hidden), [hidden]);
 
