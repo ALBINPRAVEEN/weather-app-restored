@@ -5,12 +5,14 @@ export function forecastCSV(weather) {
   const rows = [["timestamp_iso", "temp_c", "feels_like_c", "precip_probability_pct",
     "precipitation_mm", "wind_ms", "wind_gusts_ms", "humidity_pct", "uv_index",
     "pressure_hpa", "condition"]];
+  const num = v => Number.isFinite(v) ? v : "";
   for (const h of weather?.hourly || []) {
+    if (!Number.isFinite(h?.dt)) continue;
     rows.push([
       new Date(h.dt * 1000).toISOString(),
-      h.temp ?? "", h.feels_like ?? "", h.precipProbability ?? "",
-      h.precipitation ?? "", h.wind_speed ?? "", h.wind_gusts ?? "",
-      h.humidity ?? "", h.uvi ?? "", h.pressure ?? "",
+      num(h.temp), num(h.feels_like), num(h.precipProbability),
+      num(h.precipitation), num(h.wind_speed), num(h.wind_gusts),
+      num(h.humidity), num(h.uvi), num(h.pressure),
       `"${(h.weather?.[0]?.description || "").replaceAll('"', '""')}"`,
     ]);
   }
@@ -27,13 +29,24 @@ export function forecastJSON(weather, location) {
 
 const icsDate = dt => new Date(dt * 1000).toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 const escapeICS = text => String(text).replace(/\\/g, "\\\\")
-  .replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  .replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
+const foldICS = line => {
+  const bytes = new TextEncoder().encode(line);
+  if (bytes.length <= 75) return line;
+  const parts = []; let current = "";
+  for (const ch of line) {
+    if (new TextEncoder().encode(current + ch).length > 74) { parts.push(current); current = " " + ch; }
+    else current += ch;
+  }
+  parts.push(current);
+  return parts.join("\r\n");
+};
 
 /** Calendar events: [{title, start, end, description}] epoch seconds. */
 export function calendarICS(events, now = Date.now()) {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0",
     "PRODID:-//Weather Alive//EN", "CALSCALE:GREGORIAN"];
-  events.filter(e => Number.isFinite(e.start) && Number.isFinite(e.end))
+  events.filter(e => e && Number.isFinite(e.start) && Number.isFinite(e.end) && e.end > e.start)
     .forEach((event, i) => {
       lines.push("BEGIN:VEVENT",
         `UID:weather-alive-${now}-${i}@local`,
@@ -45,7 +58,7 @@ export function calendarICS(events, now = Date.now()) {
         "END:VEVENT");
     });
   lines.push("END:VCALENDAR");
-  return lines.join("\r\n");
+  return lines.map(foldICS).join("\r\n");
 }
 
 export function downloadText(filename, text, type = "text/plain") {
@@ -54,7 +67,9 @@ export function downloadText(filename, text, type = "text/plain") {
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  document.body.appendChild(link);
   link.click();
+  link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
@@ -70,18 +85,42 @@ export function sanitizeImportedSettings(data) {
   if (typeof data.accent === "string" && /^#[0-9a-f]{6}$/i.test(data.accent)) out.accent = data.accent;
   if (["en", "fr", "ml"].includes(data.lang)) out.lang = data.lang;
   if (["simple", "all"].includes(data.viewMode)) out.viewMode = data.viewMode;
-  if (data.layout && typeof data.layout === "object") out.layout = data.layout;
-  if (data.calc && typeof data.calc === "object") out.calc = data.calc;
-  if (data.alerts && typeof data.alerts === "object") out.alerts = data.alerts;
+  if (data.layout && typeof data.layout === "object" && !Array.isArray(data.layout)) {
+    out.layout = {
+      order: Array.isArray(data.layout.order) ? data.layout.order.filter(id => typeof id === "string") : [],
+      hidden: Array.isArray(data.layout.hidden) ? data.layout.hidden.filter(id => typeof id === "string") : [],
+    };
+  }
+  if (data.calc && typeof data.calc === "object") {
+    out.calc = {
+      panelKw: Number.isFinite(data.calc.panelKw) && data.calc.panelKw > 0 ? Math.min(1000, data.calc.panelKw) : 5,
+      roofM2: Number.isFinite(data.calc.roofM2) && data.calc.roofM2 > 0 ? Math.min(100000, data.calc.roofM2) : 100,
+      skinType: [1,2,3,4,5,6].includes(data.calc.skinType) ? data.calc.skinType : 3,
+    };
+  }
+  if (data.alerts && typeof data.alerts === "object") {
+    const num = v => Number.isFinite(v) ? v : null;
+    out.alerts = { tempBelow: num(data.alerts.tempBelow), tempAbove: num(data.alerts.tempAbove),
+      rainChance: Number.isFinite(data.alerts.rainChance)
+        ? Math.min(100, Math.max(0, data.alerts.rainChance)) : null };
+  }
+  if (typeof data.notifications === "boolean") out.notifications = data.notifications;
   for (const key of ["highContrast", "largeText", "colorblind"]) {
     if (typeof data[key] === "boolean") out[key] = data[key];
   }
-  for (const key of ["glass", "radius", "fontScale"]) {
-    if (Number.isFinite(data[key])) out[key] = data[key];
+  const ranges = { glass: [0, 100], radius: [0, 32], fontScale: [85, 125] };
+  for (const [key, [lo, hi]] of Object.entries(ranges)) {
+    if (Number.isFinite(data[key])) out[key] = Math.min(hi, Math.max(lo, data[key]));
   }
   if (["12h", "24h"].includes(data.timeFormat)) out.timeFormat = data.timeFormat;
   if (["short", "long", "iso"].includes(data.dateFormat)) out.dateFormat = data.dateFormat;
-  if (data.metricUnits && typeof data.metricUnits === "object") out.metricUnits = data.metricUnits;
+  if (data.metricUnits && typeof data.metricUnits === "object") {
+    out.metricUnits = {
+      pressure: data.metricUnits.pressure === "inHg" ? "inHg" : "hPa",
+      precip: data.metricUnits.precip === "in" ? "in" : "mm",
+      visibility: data.metricUnits.visibility === "mi" ? "mi" : "km",
+    };
+  }
   return Object.keys(out).length ? out : null;
 }
 

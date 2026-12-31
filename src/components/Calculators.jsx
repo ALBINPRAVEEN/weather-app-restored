@@ -72,16 +72,16 @@ export default function Calculators({ weather, location, unit, calc, onCalcChang
           <h3><i className="fa-solid fa-calculator" aria-hidden="true" /> Calculators</h3>
           <div className="calc-inputs">
             <label>Solar panels (kW)
-              <input type="number" min="0.1" step="0.1" value={calc.panelKw}
-                onChange={e => set({ panelKw: Number(e.target.value) || 0 })} />
+              <input type="number" min="0.1" step="0.1" key={`kw-${calc.panelKw}`} defaultValue={calc.panelKw}
+                onBlur={e => set({ panelKw: Number(e.target.value) > 0 ? Number(e.target.value) : calc.panelKw })} />
             </label>
             <label>Roof area (m²)
-              <input type="number" min="1" step="1" value={calc.roofM2}
-                onChange={e => set({ roofM2: Number(e.target.value) || 0 })} />
+              <input type="number" min="1" step="1" key={`roof-${calc.roofM2}`} defaultValue={calc.roofM2}
+                onBlur={e => set({ roofM2: Number(e.target.value) > 0 ? Number(e.target.value) : calc.roofM2 })} />
             </label>
             <label>Skin type (1–6)
-              <input type="number" min="1" max="6" step="1" value={calc.skinType}
-                onChange={e => set({ skinType: Math.min(6, Math.max(1, Number(e.target.value) || 3)) })} />
+              <input type="number" min="1" max="6" step="1" key={`skin-${calc.skinType}`} defaultValue={calc.skinType}
+                onBlur={e => set({ skinType: Math.min(6, Math.max(1, Number(e.target.value) || calc.skinType)) })} />
             </label>
           </div>
           <ul className="planner-lines">

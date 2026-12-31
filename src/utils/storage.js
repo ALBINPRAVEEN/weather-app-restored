@@ -22,6 +22,27 @@ export function saveJSON(key, value) {
   }
 }
 
+/**
+ * One-time cleanup of data saved by the removed Explore & plan feature
+ * (trip plan + climate-month cache). Best-effort, never throws.
+ */
+export function cleanupRemovedExploreData() {
+  try {
+    const store = globalThis.localStorage;
+    if (!store) return;
+    const doomed = [];
+    for (let i = 0; i < store.length; i += 1) {
+      const key = store.key(i);
+      if (key && (key === PREFIX + "trip-plan" ||
+          key.startsWith(PREFIX + "climate:") ||
+          key.startsWith(PREFIX + "climate2:"))) doomed.push(key);
+    }
+    doomed.forEach(key => store.removeItem(key));
+  } catch {
+    // Storage unavailable — leftover keys are harmless and ignored.
+  }
+}
+
 /** Stable identity for a place, tolerant of tiny coordinate differences. */
 export function placeKey(place) {
   if (!place || !Number.isFinite(place.lat) || !Number.isFinite(place.lon)) return "";

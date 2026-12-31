@@ -11,26 +11,42 @@ import { loadJSON, saveJSON } from "../utils/storage.js";
 // Fullscreen kiosk / clock screensaver: big local time, current
 // weather, next hours. Exit button or Esc; respects reduced motion
 // (no animation defined for it).
-export function KioskMode({ weather, location, unit, onExit }) {
+export function KioskMode({ weather, location, unit, onExit, timeFormat = "12h", lang = "en" }) {
   const [now, setNow] = useState(Date.now());
+  const exitRef = useState(() => ({ current: onExit }))[0];
+  exitRef.current = onExit;
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
-    const onKey = e => { if (e.key === "Escape") onExit(); };
+    const onKey = e => { if (e.key === "Escape") exitRef.current(); };
+    let wasFullscreen = false;
+    const onFsChange = () => {
+      if (document.fullscreenElement) wasFullscreen = true;
+      else if (wasFullscreen) exitRef.current();
+    };
     window.addEventListener("keydown", onKey);
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    document.addEventListener("fullscreenchange", onFsChange);
+    try {
+      const request = document.documentElement.requestFullscreen?.();
+      if (request?.catch) request.catch(() => {});
+    } catch { /* fullscreen is optional */ }
     return () => {
       clearInterval(timer);
       window.removeEventListener("keydown", onKey);
-      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      document.removeEventListener("fullscreenchange", onFsChange);
+      if (document.fullscreenElement) {
+        try { document.exitFullscreen?.()?.catch?.(() => {}); } catch { /* ignore */ }
+      }
     };
-  }, [onExit]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!weather) return null;
   const { current, timezone } = weather;
-  const clock = new Intl.DateTimeFormat("en", {
+  const clock = new Intl.DateTimeFormat(lang, {
     timeZone: timezone, hour: "numeric", minute: "2-digit", second: "2-digit",
+    hourCycle: timeFormat === "24h" ? "h23" : "h12",
   }).format(now);
-  const date = new Intl.DateTimeFormat("en", {
+  const date = new Intl.DateTimeFormat(lang, {
     timeZone: timezone, weekday: "long", month: "long", day: "numeric",
   }).format(now);
   const hourLocal = Number(new Intl.DateTimeFormat("en", {
@@ -146,17 +162,24 @@ export function WorldClock({ favorites, unit, onSelect, currentPlace,
     setHidden(prev => removeClockCity(prev, place));
     setQuery(""); setResults([]); setSearchOpen(false); setActiveIndex(-1);
     setSearchMsg(rows.some(r => samePlace(r.place, place))
-      ? `${place.name} is already on your world clock.` : "");
+      ? `${place.name} is already on your world clock.`
+      : custom.length >= 12 ? "World clock is full (12 cities) — remove one first." : "");
   };
   const removeRow = ({ place, kind }) => {
-    if (kind === "custom") setCustom(prev => removeClockCity(prev, place));
-    else if (kind === "preset") setHidden(prev => addClockCity(prev, place));
+    if (kind === "custom") {
+      setCustom(prev => removeClockCity(prev, place));
+      // If it is also a preset, hide the preset too so it stays removed.
+      if (WORLD_CLOCK_PRESETS.some(p => samePlace(p, place))) {
+        setHidden(prev => addClockCity(prev, place));
+      }
+    } else if (kind === "preset") setHidden(prev => addClockCity(prev, place));
   };
 
   return (
     <div className="world-clock">
       <div className="world-clock-tools">
-        <div className="world-clock-search">
+        <div className="world-clock-search"
+          onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setSearchOpen(false); }}>
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
           <input type="search" value={query} autoComplete="off"
             aria-label="Search for a city to add to the world clock"

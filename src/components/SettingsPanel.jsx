@@ -1,17 +1,18 @@
+import { useState } from "react";
 import { WIND_UNITS } from "../utils/formatWeather.js";
 import { LANGUAGES, t } from "../utils/i18n.js";
 import { LAYOUT_PRESETS, MODULES, applyPreset, moveModule, sanitizeLayout, toggleModule }
   from "../utils/modules.js";
 import { downloadText, sanitizeImportedSettings } from "../utils/exporters.js";
 
-export { ACCENT_PRESETS as ACCENTS } from "../utils/palette.js";
 import { ACCENT_PRESETS as ACCENTS } from "../utils/palette.js";
 
 function ChoiceRow({ label, options, value, onChange }) {
+  const id = "settings-" + label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   return (
     <div className="settings-row">
-      <span id={`settings-${label}`}>{label}</span>
-      <div className="segmented" role="group" aria-labelledby={`settings-${label}`}>
+      <span id={id}>{label}</span>
+      <div className="segmented" role="group" aria-labelledby={id}>
         {options.map(option => (
           <button key={option.value} type="button"
             aria-pressed={value === option.value}
@@ -29,10 +30,13 @@ export default function SettingsPanel({ settings, onChange, notificationState, o
   const lang = settings.lang || "en";
   const alerts = settings.alerts || {};
   const setAlert = (key, raw) => {
-    const value = raw === "" ? null : Number(raw);
-    set({ alerts: { ...alerts, [key]: Number.isFinite(value) ? value : null } });
+    let value = raw === "" ? null : Number(raw);
+    if (!Number.isFinite(value)) value = null;
+    if (key === "rainChance" && value !== null) value = Math.min(100, Math.max(0, value));
+    set({ alerts: { ...alerts, [key]: value } });
   };
   const set = patch => onChange({ ...settings, ...patch });
+  const [importMessage, setImportMessage] = useState("");
   return (
     <section className="settings-panel" aria-label="Settings">
       <ChoiceRow label={t(lang, "theme")} value={settings.theme}
@@ -84,16 +88,16 @@ export default function SettingsPanel({ settings, onChange, notificationState, o
         <span>{t(lang, "customAlerts")}</span>
         <div className="alert-inputs">
           <label>{t(lang, "alertTempBelow")}
-            <input type="number" inputMode="decimal" value={alerts.tempBelow ?? ""}
-              onChange={e => setAlert("tempBelow", e.target.value)} placeholder="—" />
+            <input type="number" inputMode="decimal" key={`below-${alerts.tempBelow ?? ""}`} defaultValue={alerts.tempBelow ?? ""}
+              onBlur={e => setAlert("tempBelow", e.target.value)} placeholder="—" />
           </label>
           <label>{t(lang, "alertTempAbove")}
-            <input type="number" inputMode="decimal" value={alerts.tempAbove ?? ""}
-              onChange={e => setAlert("tempAbove", e.target.value)} placeholder="—" />
+            <input type="number" inputMode="decimal" key={`above-${alerts.tempAbove ?? ""}`} defaultValue={alerts.tempAbove ?? ""}
+              onBlur={e => setAlert("tempAbove", e.target.value)} placeholder="—" />
           </label>
           <label>{t(lang, "alertRainChance")}
-            <input type="number" inputMode="numeric" min="0" max="100" value={alerts.rainChance ?? ""}
-              onChange={e => setAlert("rainChance", e.target.value)} placeholder="—" />
+            <input type="number" inputMode="numeric" min="0" max="100" key={`rain-${alerts.rainChance ?? ""}`} defaultValue={alerts.rainChance ?? ""}
+              onBlur={e => setAlert("rainChance", e.target.value)} placeholder="—" />
           </label>
         </div>
       </div>
@@ -200,8 +204,10 @@ export default function SettingsPanel({ settings, onChange, notificationState, o
                 try {
                   const imported = sanitizeImportedSettings(
                     JSON.parse(await file.text()));
-                  if (imported) onChange({ ...settings, ...imported });
-                } catch { /* invalid file ignored */ }
+                  if (imported) { onChange({ ...settings, ...imported });
+                    setImportMessage("Settings imported."); }
+                  else setImportMessage("That file didn't contain usable settings.");
+                } catch { setImportMessage("Import failed — not a valid settings file."); }
                 e.target.value = "";
               }} />
           </label>
@@ -212,6 +218,7 @@ export default function SettingsPanel({ settings, onChange, notificationState, o
           )}
         </span>
       </div>
+      {importMessage && <p className="settings-note" role="status">{importMessage}</p>}
       <p className="settings-note">
         {notificationState === "denied"
           ? "Notifications are blocked in your browser settings, so alerts can't be shown."

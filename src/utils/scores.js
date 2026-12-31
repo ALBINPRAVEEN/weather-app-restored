@@ -15,7 +15,7 @@ function label(score) {
 }
 
 export function activityScores(weather) {
-  if (!weather?.current) return [];
+  if (!weather?.current || !Number.isFinite(weather.current.temp)) return [];
   const { current, hourly } = weather;
   const next3 = (hourly || []).slice(0, 3);
   const feels = Number.isFinite(current.feels_like) ? current.feels_like : current.temp;

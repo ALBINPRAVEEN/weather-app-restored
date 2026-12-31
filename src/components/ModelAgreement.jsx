@@ -6,15 +6,17 @@ import { convertTemperature, formatLocalTime } from "../utils/formatWeather.js";
 // from the actual spread — disagreement is shown, not hidden.
 // Curated palette family (same hues as accent presets, matched saturation).
 const COLORS = ["#1f6fd0", "#c23a63", "#23734a", "#b95a1f", "#6d4fc4"];
+const COLORS_CB = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7"];
 const W = 720, H = 200, PAD = { top: 18, right: 16, bottom: 30, left: 16 };
 
 function scale(values) {
+  if (!values.length) return { lo: 0, hi: 4 };
   const min = Math.min(...values), max = Math.max(...values);
   const span = Math.max(4, max - min);
   return { lo: min - span * 0.15, hi: max + span * 0.2 };
 }
 
-export default function ModelAgreement({ weather, unit }) {
+export default function ModelAgreement({ weather, unit, colorblind = false }) {
   const models = weather.extras?.models;
   const ensemble = weather.extras?.ensemble;
   if (!models && !ensemble) return null;
@@ -26,19 +28,19 @@ export default function ModelAgreement({ weather, unit }) {
       .map(v => convertTemperature(v, unit)).filter(Number.isFinite));
     const { lo, hi } = scale(allTemps);
     const n = models[0].temps.length;
-    const x = i => PAD.left + (i / (n - 1)) * (W - PAD.left - PAD.right);
+    const x = i => PAD.left + (n > 1 ? i / (n - 1) : 0.5) * (W - PAD.left - PAD.right);
     const y = v => PAD.top + (1 - (v - lo) / (hi - lo)) * (H - PAD.top - PAD.bottom);
     modelChart = (
       <>
         <svg viewBox={`0 0 ${W} ${H}`} role="img"
-          aria-label={`Model temperature comparison next 48 hours. ${agreement?.label || ""}, mean spread ${agreement?.meanSpread} degrees.`}>
+          aria-label={`Model temperature comparison next 48 hours. ${agreement?.label || ""}, mean spread ${Number.isFinite(agreement?.meanSpread) ? agreement.meanSpread : "unknown"} degrees.`}>
           {models.map((model, mi) => {
             const pts = model.temps.map((v, i) => {
               const c = convertTemperature(v, unit);
               return Number.isFinite(c) ? `${x(i).toFixed(1)},${y(c).toFixed(1)}` : null;
             }).filter(Boolean);
             return <polyline key={model.id} points={pts.join(" ")} fill="none"
-              stroke={COLORS[mi % COLORS.length]} strokeWidth={model.id === "best_match" ? 3 : 1.8}
+              stroke={(colorblind ? COLORS_CB : COLORS)[mi % COLORS.length]} strokeWidth={model.id === "best_match" ? 3 : 1.8}
               opacity={model.id === "best_match" ? 1 : 0.75} />;
           })}
           {[0, 12, 24, 36, 47].filter(i => i < n).map(i => (
@@ -50,7 +52,7 @@ export default function ModelAgreement({ weather, unit }) {
         <div className="model-legend">
           {models.map((model, mi) => (
             <span key={model.id}>
-              <i style={{ background: COLORS[mi % COLORS.length] }} aria-hidden="true" />
+              <i style={{ background: (colorblind ? COLORS_CB : COLORS)[mi % COLORS.length] }} aria-hidden="true" />
               {model.name}
               {Number.isFinite(model.temps[0]) &&
                 ` ${Math.round(convertTemperature(model.temps[0], unit))}°${unit}`}

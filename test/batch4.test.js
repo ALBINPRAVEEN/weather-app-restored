@@ -17,6 +17,11 @@ test("layout sanitize/move/toggle/presets", () => {
   assert.deepEqual(clean.hidden, ["radar"]);
   assert.deepEqual(sanitizeLayout(null).order, DEFAULT_ORDER);
   assert.deepEqual(sanitizeLayout("junk").hidden, []);
+  // Saved layouts from before Explore & plan was removed must not break:
+  const legacy = sanitizeLayout({ order: ["explore", "week", "hourly"], hidden: ["explore"] });
+  assert.ok(!legacy.order.includes("explore"));
+  assert.deepEqual(legacy.hidden, []);
+  assert.equal(legacy.order.length, DEFAULT_ORDER.length);
 
   const moved = moveModule(clean, "week", 1);
   assert.equal(moved.order[1], "week");

@@ -22,7 +22,6 @@ import PlannerCards, { HistoryChips } from "./components/PlannerCards.jsx";
 import AtmosphereCards from "./components/AtmosphereCards.jsx";
 import ModelAgreement from "./components/ModelAgreement.jsx";
 import Calculators from "./components/Calculators.jsx";
-import ExplorePlanner from "./components/ExplorePlanner.jsx";
 import CommandPalette, { ShortcutsHelp } from "./components/CommandPalette.jsx";
 import { KioskMode, WorldClock } from "./components/KioskWorldClock.jsx";
 import { sanitizeLayout } from "./utils/modules.js";
@@ -37,7 +36,7 @@ import { t } from "./utils/i18n.js";
 import { isModuleVisible, resolveViewMode } from "./utils/viewMode.js";
 import { formatTemperature, setDateFormat, setTimeFormat, skyKind, twilightPhase, WIND_UNITS } from "./utils/formatWeather.js";
 import {
-  isFavorite, isValidPlace, loadJSON, placeKey, sanitizePlaces,
+  cleanupRemovedExploreData, isFavorite, isValidPlace, loadJSON, placeKey, sanitizePlaces,
   saveJSON, toggleFavorite, upsertRecent,
 } from "./utils/storage.js";
 import { shareSummary } from "./utils/insights.js";
@@ -45,18 +44,18 @@ import { summarizeNowcast } from "./utils/nowcast.js";
 import { downloadShareCard } from "./utils/shareCard.js";
 
 function ForecastSection({ title, weather, loading, children }) {
+  if (!weather && !loading) return null;
   return (
     <section aria-label={title}>
       <h2 className="heading">{title}</h2>
-      {weather ? children : loading ? <LoadingIndicator /> : (
-        <p className="forecast-unavailable">Forecast unavailable</p>
-      )}
+      {weather ? children : <LoadingIndicator />}
     </section>
   );
 }
 
-function loadSettings() {
-  const saved = loadJSON("settings", {});
+function loadSettings(savedOverride) {
+  cleanupRemovedExploreData();
+  const saved = savedOverride ?? loadJSON("settings", {});
   return {
     theme: ["auto", "light", "dark", "amoled"].includes(saved.theme) ? saved.theme : DEFAULT_THEME,
     windUnit: WIND_UNITS.includes(saved.windUnit) ? saved.windUnit : DEFAULT_WIND_UNIT,
@@ -119,7 +118,7 @@ export default function App() {
   const [scrub, setScrub] = useState(null);
   const [shareMessage, setShareMessage] = useState("");
   const searchRef = useRef(null);
-  const notifiedRef = useRef("");
+  const notifiedRef = useRef(new Set());
 
   const initialLocation = useMemo(() => {
     if (deepLink.location) return deepLink.location;
@@ -151,6 +150,11 @@ export default function App() {
   }, [result?.location, location, unit, settings.theme, settings.lang, settings.viewMode, deepLink.embed]);
 
   useEffect(() => { document.documentElement.lang = settings.lang; }, [settings.lang]);
+  useEffect(() => {
+    const scale = (settings.fontScale / 100) * (settings.largeText ? 1.15 : 1);
+    document.documentElement.style.fontSize = `${62.5 * scale}%`;
+    return () => { document.documentElement.style.fontSize = ""; };
+  }, [settings.fontScale, settings.largeText]);
   useEffect(() => { setTimeFormat(settings.timeFormat); }, [settings.timeFormat]);
   useEffect(() => { setDateFormat(settings.dateFormat); }, [settings.dateFormat]);
 
@@ -198,20 +202,20 @@ export default function App() {
     const { tempBelow, tempAbove, rainChance } = settings.alerts || {};
     const messages = [];
     if (Number.isFinite(tempBelow) && weather.current.temp <= tempBelow) {
-      messages.push(`Temperature is ${Math.round(weather.current.temp)}°C, at/below your ${tempBelow}°C threshold.`);
+      messages.push(["below", `Temperature is ${Math.round(weather.current.temp)}°C, at/below your ${tempBelow}°C threshold.`]);
     }
     if (Number.isFinite(tempAbove) && weather.current.temp >= tempAbove) {
-      messages.push(`Temperature is ${Math.round(weather.current.temp)}°C, at/above your ${tempAbove}°C threshold.`);
+      messages.push(["above", `Temperature is ${Math.round(weather.current.temp)}°C, at/above your ${tempAbove}°C threshold.`]);
     }
     const maxChance = Math.max(...(weather.hourly || []).slice(0, 12)
       .map(h => h.precipProbability ?? 0));
     if (Number.isFinite(rainChance) && maxChance >= rainChance) {
-      messages.push(`Precipitation chance reaches ${Math.round(maxChance)}% in the next 12 hours (your threshold: ${rainChance}%).`);
+      messages.push(["rain", `Precipitation chance reaches ${Math.round(maxChance)}% in the next 12 hours (your threshold: ${rainChance}%).`]);
     }
-    for (const body of messages) {
-      const key = `${placeKey(result.location)}:alert:${body}`;
-      if (notifiedRef.current.includes(key)) continue;
-      notifiedRef.current += `|${key}`;
+    for (const [kind, body] of messages) {
+      const key = `${placeKey(result.location)}:alert:${kind}`;
+      if (notifiedRef.current.has(key)) continue;
+      notifiedRef.current.add(key);
       try {
         new Notification(`Weather alert — ${result.location.name}`, {
           body, icon: `${import.meta.env.BASE_URL}weather_icons/${weather.current.weather[0].icon}.png`,
@@ -222,6 +226,10 @@ export default function App() {
 
   // A new forecast invalidates any hour preview.
   useEffect(() => setScrub(null), [result?.updatedAt, result?.location?.name]);
+  useEffect(() => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeaking(false);
+  }, [result?.location?.name]);
 
   function chooseLocation(place) {
     if (!isValidPlace(place)) return;
@@ -265,8 +273,8 @@ export default function App() {
     const nowcast = summarizeNowcast(weather.minutely, weather.timezone);
     if (!nowcast?.startsAt || nowcast.wetNow) return;
     const key = `${placeKey(result.location)}:${nowcast.startsAt}`;
-    if (notifiedRef.current === key) return;
-    notifiedRef.current = key;
+    if (notifiedRef.current.has(key)) return;
+    notifiedRef.current.add(key);
     try {
       new Notification(`${nowcast.kind} expected soon in ${result.location.name}`, {
         body: nowcast.summary,
@@ -425,7 +433,7 @@ export default function App() {
     setShareMessage("Calendar file downloaded (golden hour / best window / rain).");
   }
 
-  const commands = [
+  const allCommands = [
     { id: "view", label: showAll ? "Switch to Simple view" : "Switch to All features",
       hint: "v", run: () => setSettings(prev => ({ ...prev, viewMode: showAll ? "simple" : "all" })) },
     { id: "refresh", label: "Refresh weather", hint: "r", run: refresh },
@@ -449,6 +457,8 @@ export default function App() {
     { id: "search", label: "Search for a place", hint: "/",
       run: () => { searchRef.current?.focus(); searchRef.current?.select(); } },
   ];
+  const commands = showAll ? allCommands : allCommands.filter(c =>
+    !["kiosk", "share", "link", "csv", "json", "ics", "voice"].includes(c.id));
 
   // Touch: swipe left/right cycles favorites; pull down at top refreshes.
   function onTouchStart(event) {
@@ -466,7 +476,7 @@ export default function App() {
     touchRef.current = null;
     if (pullDistance > 80) refresh();
     setPullDistance(0);
-    if (!start || !favorites.length) return;
+    if (!start || !favorites.length || !showAll) return;
     const dx = event.changedTouches[0].clientX - start.x;
     const dy = event.changedTouches[0].clientY - start.y;
     if (Math.abs(dx) < 90 || Math.abs(dy) > 60) return;
@@ -491,6 +501,11 @@ export default function App() {
             <HourlyForecast weather={weather} unit={unit} />
             <p className="embed-credit">Weather via Open-Meteo</p>
           </>
+        ) : error && !loading ? (
+          <div role="alert" style={{ padding: "1rem" }}>
+            <p>{error}</p>
+            <button type="button" className="pill-button" onClick={refresh}>Retry</button>
+          </div>
         ) : <LoadingIndicator showText height="40vh" />}
       </div>
     );
@@ -508,7 +523,7 @@ export default function App() {
       style={{ "--accent": settings.accent, "--on-accent": onAccentColor(settings.accent),
         "--glass-alpha": settings.glass / 100,
         "--card-radius": `${settings.radius}px`,
-        fontSize: `${settings.fontScale}%` }}
+        }}
       onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
     >
       {pullDistance > 12 && (
@@ -520,6 +535,7 @@ export default function App() {
       {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
       {kiosk && weather && (
         <KioskMode weather={weather} location={result.location} unit={unit}
+          timeFormat={settings.timeFormat} lang={settings.lang}
           onExit={() => setKiosk(false)} />
       )}
       <aside className="col-left" aria-label="Current weather">
@@ -674,8 +690,8 @@ export default function App() {
             notificationState={notificationState}
             onToggleNotifications={toggleNotifications}
             installPrompt={installPrompt} onInstall={installApp}
-            onReset={() => setSettings(prev => ({
-              ...loadSettings(), viewMode: prev.viewMode }))} />
+            onReset={() => { setUnit(DEFAULT_UNIT);
+              setSettings(prev => ({ ...loadSettings({}), viewMode: prev.viewMode })); }} />
         )}
         {shareMessage && <p role="status" className="share-message">{shareMessage}</p>}
 
@@ -698,8 +714,9 @@ export default function App() {
             highlights: section(t(settings.lang, "highlights"),
               <WeatherHighlights weather={weather} isDark={isDark} unit={unit}
                 windUnit={settings.windUnit} metricUnits={settings.metricUnits} />),
-            activity: section(t(settings.lang, "goodDayFor"),
-              <ActivityScores weather={weather} />),
+            activity: weather?.current && Number.isFinite(weather.current.temp)
+              ? section(t(settings.lang, "goodDayFor"),
+                <ActivityScores weather={weather} />) : null,
             week: section(
               settings.outlookDays === 14 ? t(settings.lang, "next14") : t(settings.lang, "thisWeek"),
               <WeeklyForecast weather={weather} unit={unit} windUnit={settings.windUnit}
@@ -711,18 +728,16 @@ export default function App() {
               <PlannerCards weather={weather} unit={unit} lang={settings.lang} />),
             atmosphere: section(t(settings.lang, "atmosphere"),
               <AtmosphereCards weather={weather} location={result?.location || location} unit={unit} />),
-            models: weather && (
+            models: weather && (weather.extras?.models || weather.extras?.ensemble) && (
               <section aria-label={t(settings.lang, "models")}>
                 <h2 className="heading">{t(settings.lang, "models")}</h2>
-                <ModelAgreement weather={weather} unit={unit} />
+                <ModelAgreement weather={weather} unit={unit} colorblind={settings.colorblind} />
               </section>
             ),
             calculators: section(t(settings.lang, "calculators"),
               <Calculators weather={weather} location={result?.location || location} unit={unit}
                 calc={settings.calc}
                 onCalcChange={calc => setSettings(prev => ({ ...prev, calc }))} />),
-            explore: section(t(settings.lang, "explore"),
-              <ExplorePlanner weather={weather} location={result?.location || location} unit={unit} lang={settings.lang} windUnit={settings.windUnit} />),
             worldclock: section("World clock",
               <WorldClock favorites={favorites} unit={unit} onSelect={chooseLocation}
                 currentPlace={result?.location || location} currentTimezone={weather?.timezone}
@@ -739,8 +754,14 @@ export default function App() {
             ? layout.order.filter(id => !layout.hidden.includes(id))
             : [...(hazard ? ["insights"] : []), "hourly", "highlights", "week"]
                 .filter(id => id === "insights" || visible(id));
-          return order.map(id => modules[id]
-            ? <div key={id} id={`module-${id}`}>{modules[id]}</div> : null);
+          const rendered = order.map(id => modules[id]
+            ? <div key={id} id={`module-${id}`}>{modules[id]}</div> : null)
+            .filter(Boolean);
+          return rendered.length ? rendered : (
+            <p className="forecast-unavailable" role="status">
+              All sections are hidden — open Settings to show some again.
+            </p>
+          );
         })()}
 
         <WeatherFooter />

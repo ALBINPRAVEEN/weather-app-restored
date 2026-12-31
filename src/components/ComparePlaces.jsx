@@ -21,7 +21,7 @@ export default function ComparePlaces({ favorites, currentPlace, unit, onSelect 
     const controller = new AbortController();
     let cancelled = false;
     places.forEach(place => {
-      getWeather(place.lon, place.lat, controller.signal)
+      getWeather(place.lon, place.lat, controller.signal, { extras: false })
         .then(weather => { if (!cancelled) setData(prev => ({ ...prev, [placeKey(place)]: weather })); })
         .catch(() => { if (!cancelled) setData(prev => ({ ...prev, [placeKey(place)]: null })); });
     });
@@ -58,7 +58,7 @@ export default function ComparePlaces({ favorites, currentPlace, unit, onSelect 
                   </span>
                   <span className="compare-desc capitalize">{weather.current.weather[0].description}</span>
                   <span className="compare-range">
-                    H {formatTemperature(weather.daily[0]?.temp.max, unit)}° · L {formatTemperature(weather.daily[0]?.temp.min, unit)}°
+                    H {formatTemperature(weather.daily[0]?.temp?.max, unit)}° · L {formatTemperature(weather.daily[0]?.temp?.min, unit)}°
                     {Number.isFinite(weather.daily[0]?.precip_probability_max)
                       ? ` · ${Math.round(weather.daily[0].precip_probability_max)}% precip` : ""}
                   </span>

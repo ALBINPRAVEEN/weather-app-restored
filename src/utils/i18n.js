@@ -29,8 +29,7 @@ const STRINGS = {
     alertTempBelow: "Temp below °C", alertTempAbove: "Temp above °C",
     alertRainChance: "Rain chance above %", chartTitle: "Next 24 hours",
     play: "Play radar animation", pause: "Pause radar animation",
-    forecastUnavailable: "Forecast unavailable", simple: "Simple", allFeatures: "All features", viewMode: "View mode", atmosphere: "Atmosphere, earth & space", models: "Forecast models", calculators: "Scores & calculators", explore: "Explore & plan",
-    tripPlanner: "Trip planner", commute: "Commute departure", historical: "Historical explorer", from: "From", to: "To", departure: "Departure", travelTime: "Travel time", hours: "Hours", minutes: "Minutes", planTrip: "Plan trip", searchPlace: "Search place", distance: "Distance", straightLine: "straight-line", arrival: "Arrival", packing: "Packing hint", hazards: "Watch out", bestDeparture: "Flexible? Better departure", runnerUp: "Runner-up windows", pastDate: "Past date", climateMonth: "Climate month", lookUp: "Look up", summarize: "Summarize", loading: "Loading…",
+    forecastUnavailable: "Forecast unavailable", simple: "Simple", allFeatures: "All features", viewMode: "View mode", atmosphere: "Atmosphere, earth & space", models: "Forecast models", calculators: "Scores & calculators",
   },
   fr: {
     today: "Aujourd'hui", highlights: "Points forts du jour", goodDayFor: "Bonne journée pour…",
@@ -52,8 +51,7 @@ const STRINGS = {
     alertTempBelow: "Temp. sous °C", alertTempAbove: "Temp. au-dessus de °C",
     alertRainChance: "Risque de pluie au-dessus de %", chartTitle: "24 prochaines heures",
     play: "Lire l'animation radar", pause: "Pause de l'animation radar",
-    forecastUnavailable: "Prévisions indisponibles", simple: "Simple", allFeatures: "Toutes les fonctions", viewMode: "Mode d'affichage", atmosphere: "Atmosphère, terre et espace", models: "Modèles de prévision", calculators: "Scores et calculateurs", explore: "Explorer et planifier",
-    tripPlanner: "Planificateur de voyage", commute: "Départ trajet", historical: "Historique météo", from: "De", to: "À", departure: "Départ", travelTime: "Durée du trajet", hours: "Heures", minutes: "Minutes", planTrip: "Planifier", searchPlace: "Rechercher un lieu", distance: "Distance", straightLine: "à vol d'oiseau", arrival: "Arrivée", packing: "Conseil bagages", hazards: "Attention", bestDeparture: "Flexible ? Meilleur départ", runnerUp: "Autres créneaux", pastDate: "Date passée", climateMonth: "Mois climatique", lookUp: "Rechercher", summarize: "Résumer", loading: "Chargement…",
+    forecastUnavailable: "Prévisions indisponibles", simple: "Simple", allFeatures: "Toutes les fonctions", viewMode: "Mode d'affichage", atmosphere: "Atmosphère, terre et espace", models: "Modèles de prévision", calculators: "Scores et calculateurs",
   },
   ml: {
     today: "ഇന്ന്", highlights: "ഇന്നത്തെ പ്രധാന വിവരങ്ങൾ", goodDayFor: "ഇന്ന് നല്ലത്…",
@@ -75,8 +73,7 @@ const STRINGS = {
     alertTempBelow: "താപനില °C-ൽ താഴെ", alertTempAbove: "താപനില °C-ന് മുകളിൽ",
     alertRainChance: "മഴ സാധ്യത %-ന് മുകളിൽ", chartTitle: "അടുത്ത 24 മണിക്കൂർ",
     play: "റഡാർ ആനിമേഷൻ പ്ലേ ചെയ്യുക", pause: "റഡാർ ആനിമേഷൻ നിർത്തുക",
-    forecastUnavailable: "പ്രവചനം ലഭ്യമല്ല", simple: "ലളിതം", allFeatures: "എല്ലാ ഫീച്ചറുകളും", viewMode: "കാഴ്ച മോഡ്", atmosphere: "അന്തരീക്ഷം, ഭൂമി, ബഹിരാകാശം", models: "പ്രവചന മോഡലുകൾ", calculators: "സ്കോറുകളും കാൽക്കുലേറ്ററുകളും", explore: "പര്യവേക്ഷണം & ആസൂത്രണം",
-    tripPlanner: "യാത്രാ പ്ലാനർ", commute: "യാത്രാ പുറപ്പെടൽ", historical: "ചരിത്ര കാലാവസ്ഥ", from: "എവിടെ നിന്ന്", to: "എവിടേക്ക്", departure: "പുറപ്പെടൽ", travelTime: "യാത്രാ സമയം", hours: "മണിക്കൂർ", minutes: "മിനിറ്റ്", planTrip: "യാത്ര ആസൂത്രണം ചെയ്യുക", searchPlace: "സ്ഥലം തിരയുക", distance: "ദൂരം", straightLine: "നേർരേഖാ ദൂരം", arrival: "എത്തിച്ചേരൽ", packing: "പാക്കിംഗ് നിർദ്ദേശം", hazards: "ശ്രദ്ധിക്കുക", bestDeparture: "സമയം മാറ്റാമോ? മികച്ച പുറപ്പെടൽ", runnerUp: "മറ്റ് സമയങ്ങൾ", pastDate: "കഴിഞ്ഞ തീയതി", climateMonth: "കാലാവസ്ഥാ മാസം", lookUp: "നോക്കുക", summarize: "സംഗ്രഹിക്കുക", loading: "ലോഡ് ചെയ്യുന്നു…",
+    forecastUnavailable: "പ്രവചനം ലഭ്യമല്ല", simple: "ലളിതം", allFeatures: "എല്ലാ ഫീച്ചറുകളും", viewMode: "കാഴ്ച മോഡ്", atmosphere: "അന്തരീക്ഷം, ഭൂമി, ബഹിരാകാശം", models: "പ്രവചന മോഡലുകൾ", calculators: "സ്കോറുകളും കാൽക്കുലേറ്ററുകളും",
   },
 };
 

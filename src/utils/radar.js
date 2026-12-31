@@ -36,15 +36,6 @@ export function radarTileUrl(host, framePath, z, x, y) {
   return `${host}${framePath}/256/${z}/${wrappedX}/${y}/2/1_1.png`;
 }
 
-/** RainViewer satellite infrared tile URL. */
-export function satelliteTileUrl(host, framePath, z, x, y) {
-  if (!host || !framePath) return null;
-  const max = 2 ** z;
-  const wrappedX = ((x % max) + max) % max;
-  if (y < 0 || y >= max) return null;
-  return `${host}${framePath}/256/${z}/${wrappedX}/${y}/0/0_0.png`;
-}
-
 /**
  * Tile grid that FULLY covers a container of width×height px, centered
  * on lon/lat. The old fixed 5×5 grid (1280px) left a blank strip on
@@ -123,15 +114,17 @@ export function gibsSatelliteTileUrl(source, frame, z, x, y) {
 export function normalizeRadarFrames(data) {
   const host = typeof data?.host === "string" && data.host.startsWith("https://")
     ? data.host : null;
-  const frames = [...(data?.radar?.past || []), ...(data?.radar?.nowcast || [])]
+  const past = Array.isArray(data?.radar?.past) ? data.radar.past : [];
+  const nowcast = Array.isArray(data?.radar?.nowcast) ? data.radar.nowcast : [];
+  const frames = [...past, ...nowcast]
     .filter(f => Number.isFinite(f?.time) && typeof f?.path === "string")
     .map(f => ({ time: f.time, path: f.path, forecast: false }));
-  const nowcastCount = (data?.radar?.nowcast || [])
+  const nowcastCount = nowcast
     .filter(f => Number.isFinite(f?.time) && typeof f?.path === "string").length;
   frames.forEach((frame, i) => {
     frame.forecast = i >= frames.length - nowcastCount && nowcastCount > 0;
   });
-  const satellite = (data?.satellite?.infrared || [])
+  const satellite = (Array.isArray(data?.satellite?.infrared) ? data.satellite.infrared : [])
     .filter(f => Number.isFinite(f?.time) && typeof f?.path === "string")
     .map(f => ({ time: f.time, path: f.path, forecast: false }));
   return host && frames.length ? { host, frames, satellite } : null;

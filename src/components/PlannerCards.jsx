@@ -49,7 +49,7 @@ export function HistoryChips({ weather, unit, lang }) {
 
 export default function PlannerCards({ weather, unit, lang }) {
   const { hourly, daily, timezone, current } = weather;
-  const { today, tomorrow } = splitTodayTomorrow(hourly, timezone);
+  const { today, tomorrow } = splitTodayTomorrow(hourly, timezone, current?.dt);
   const todayWindow = bestWindow(today);
   const tomorrowWindow = bestWindow(tomorrow);
   const stars = stargazing(weather);
