@@ -4,7 +4,8 @@ import { convertTemperature, formatLocalTime } from "../utils/formatWeather.js";
 // Multi-model comparison (Best match / GEM Canada / GFS / ECMWF / ICON)
 // + GFS ensemble uncertainty band. Real model output, agreement labeled
 // from the actual spread — disagreement is shown, not hidden.
-const COLORS = ["#287ce0", "#d64570", "#2e8b57", "#e06a28", "#7c5cd6"];
+// Curated palette family (same hues as accent presets, matched saturation).
+const COLORS = ["#1f6fd0", "#c23a63", "#23734a", "#b95a1f", "#6d4fc4"];
 const W = 720, H = 200, PAD = { top: 18, right: 16, bottom: 30, left: 16 };
 
 function scale(values) {

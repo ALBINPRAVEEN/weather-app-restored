@@ -24,7 +24,7 @@ A responsive React dashboard with current conditions, a precipitation nowcast, h
 - Keyboard shortcuts: `/` focuses search, `r` refreshes
 - Original weather icon assets served locally
 - **Simple / All features** button in the header (shortcut `v`, deep link `?view=simple|all`, persisted): Simple is the clean original dashboard with extras hidden and extra API calls skipped; All features shows every module. New visitors start in Simple, your saved choice wins on return
-- Animated precipitation radar map (RainViewer frames over OpenStreetMap tiles, play/pause/scrub/zoom, attribution shown; graceful message if radar is down)
+- Animated precipitation radar map (RainViewer frames over Esri World Gray Canvas tiles, full-card tile coverage at any width, play/pause/scrub/zoom, attribution shown; graceful message if radar is down)
 - Compared-to chips: same hour yesterday (past-days data) and same date last year (Open-Meteo archive), shown only when the data exists
 - Canadian comfort: Environment Canada humidex and wind chill cards, shown only inside their valid ranges
 - Plan ahead: best 2-hour outdoor window today/tomorrow with reasons, stargazing score for tonight, photography golden/blue-hour windows, solar & garden (sunshine, solar energy, soil temperature/moisture, evapotranspiration), rain/snow totals for 24/48h with a frost heads-up
@@ -36,12 +36,13 @@ A responsive React dashboard with current conditions, a precipitation nowcast, h
 - Forecast models: Best match vs GEM (Canada) vs GFS vs ECMWF vs ICON temperature lines with agreement score from real spread, plus GFS ensemble 10–90% uncertainty band
 - Scores & calculators: drone, ski/snow, beach and fishing scores; solar-yield estimate (panel kW input), rain-barrel catchment (roof m²), UV burn-time by skin type, heating/cooling degree days, black-ice/fog road risks, heat/cold exposure guidance, sun azimuth/elevation/shadow length, moon calendar
 - Explore & plan: historical day explorer and climate month summary from the archive (month cached), trip planner (destination forecast at arrival), commute best-departure window
-- Radar layer toggle: precipitation / satellite infrared (satellite button disabled with an honest note when RainViewer has no frames)
+- Radar layer toggle: precipitation / satellite (NASA GIBS — GOES-East GeoColor hourly over the Americas, VIIRS NOAA-20 daily true-color elsewhere, labeled with imagery time/date; RainViewer satellite has no frames)
 - Module layout customization: show/hide + reorder every All-features module, presets (Everything / Essentials / Outdoors / Data nerd) + reset, persisted; Simple view remains the master switch
 - AMOLED theme, high-contrast, larger text, colorblind-safe chart palette, glass intensity / card radius / font-size sliders
 - Command palette (Ctrl/⌘+K) and shortcuts help (`?`): view toggle, theme/language cycling, exports, kiosk, search and more
 - Fullscreen kiosk/clock screensaver (`?kiosk=1` or header button, Esc to exit), live tab title + dynamic temperature favicon, swipe between favorite cities, pull-to-refresh
 - Export forecast CSV/JSON and calendar .ics (golden hour, best window, rain window); settings export/import/reset JSON
+- World clock: current place, favorites and preset cities ticking live, plus search/preset chips to add your own cities (persisted, removable)
 - 12/24-hour and date-format settings, per-metric units (pressure hPa/inHg, precipitation mm/inches, visibility km/miles)
 - World-clock strip for favorite places, time-of-day greeting, print stylesheet
 - UI language toggle: English / Français / Malayalam for headings, buttons and settings (API weather descriptions stay in English)
@@ -94,4 +95,4 @@ For a static site hosted under a subdirectory, run `WEATHER_BASE=/weather/ npm r
 
 ## Weather data and privacy
 
-Weather, air quality, archive and geocoding are provided by [Open-Meteo](https://open-meteo.com/); radar frames by [RainViewer](https://www.rainviewer.com/) over Esri World Gray Canvas base tiles (Tiles © Esri — Source: Esri, HERE, Garmin, © OpenStreetMap contributors). The keyless service has [usage limits and terms](https://open-meteo.com/en/terms). City searches and selected coordinates are sent to Open-Meteo; location permission is requested only after pressing the location button, and notification permission only after opting in under Settings. Favorites, recents, preferences and the last forecast are stored only in your browser's `localStorage`. The original Google Fonts and Font Awesome styles are loaded from their respective CDNs. Forecasts are estimates, not official severe-weather alerts; moon phase, golden/blue-hour times, activity/stargazing scores and best-window picks are transparent approximations derived from the forecast.
+Weather, air quality, archive and geocoding are provided by [Open-Meteo](https://open-meteo.com/); radar frames by [RainViewer](https://www.rainviewer.com/), satellite imagery by [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/), over Esri World Gray Canvas base tiles (Tiles © Esri — Source: Esri, HERE, Garmin, © OpenStreetMap contributors). The keyless service has [usage limits and terms](https://open-meteo.com/en/terms). City searches and selected coordinates are sent to Open-Meteo; location permission is requested only after pressing the location button, and notification permission only after opting in under Settings. Favorites, recents, preferences and the last forecast are stored only in your browser's `localStorage`. The original Google Fonts and Font Awesome styles are loaded from their respective CDNs. Forecasts are estimates, not official severe-weather alerts; moon phase, golden/blue-hour times, activity/stargazing scores and best-window picks are transparent approximations derived from the forecast.

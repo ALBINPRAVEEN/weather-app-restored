@@ -25,12 +25,14 @@ export function samePlace(a, b) {
 }
 
 /**
- * Ordered, deduped rows: current, favorites, presets.
- * Each row: { place, timezone|null, kind: current|favorite|preset }.
- * Favorites/current may lack a timezone until weather loads; the
- * component fills it from the fetched forecast.
+ * Ordered, deduped rows: current, favorites, user-added cities,
+ * presets (minus user-hidden ones).
+ * Each row: { place, timezone|null, kind }.
+ * Favorites/current/custom may lack a timezone until weather loads;
+ * the component fills it from the fetched forecast.
  */
-export function buildWorldClockRows({ current = null, favorites = [], presets = WORLD_CLOCK_PRESETS, limit = 10 } = {}) {
+export function buildWorldClockRows({ current = null, favorites = [],
+  custom = [], presets = WORLD_CLOCK_PRESETS, hidden = [], limit = 16 } = {}) {
   const rows = [];
   const add = (place, kind) => {
     if (!place || rows.length >= limit) return;
@@ -39,8 +41,42 @@ export function buildWorldClockRows({ current = null, favorites = [], presets = 
   };
   add(current, "current");
   (favorites || []).forEach(place => add(place, "favorite"));
-  (presets || []).forEach(place => add(place, "preset"));
+  (custom || []).forEach(place => add(place, "custom"));
+  (presets || [])
+    .filter(place => !(hidden || []).some(h => samePlace(h, place)))
+    .forEach(place => add(place, "preset"));
   return rows;
+}
+
+/** Validate a persisted user-added city list (keeps timezone). */
+export function sanitizeClockCities(list, limit = 12) {
+  if (!Array.isArray(list)) return [];
+  const clean = [];
+  for (const place of list) {
+    if (!place || typeof place.name !== "string" || !place.name.trim() ||
+        !Number.isFinite(place.lat) || Math.abs(place.lat) > 90 ||
+        !Number.isFinite(place.lon) || Math.abs(place.lon) > 180) continue;
+    if (clean.some(p => samePlace(p, place))) continue;
+    clean.push({
+      name: place.name, country: place.country || "",
+      countryName: place.countryName || "", region: place.region || "",
+      lat: place.lat, lon: place.lon,
+      ...(typeof place.timezone === "string" && place.timezone
+        ? { timezone: place.timezone } : {}),
+    });
+    if (clean.length >= limit) break;
+  }
+  return clean;
+}
+
+/** Add a city (deduped, capped). Returns a new list. */
+export function addClockCity(list, place, limit = 12) {
+  return sanitizeClockCities([...sanitizeClockCities(list, limit), place], limit);
+}
+
+/** Remove a city by identity. Returns a new list. */
+export function removeClockCity(list, place) {
+  return sanitizeClockCities(list).filter(p => !samePlace(p, place));
 }
 
 /** Live local time in an IANA zone, honoring the 12/24h setting. */
