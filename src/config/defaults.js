@@ -1,6 +1,10 @@
+// The app opens on London, Ontario, Canada (not London, UK).
 export const DEFAULT_LOCATION = Object.freeze({
   name: "London",
+  region: "Ontario",
   country: "CA",
+  countryName: "Canada",
+  timezone: "America/Toronto",
   lat: 42.9849,
   lon: -81.2453,
 });

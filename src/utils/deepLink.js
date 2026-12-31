@@ -11,10 +11,13 @@ export function parseDeepLink(search) {
   const lat = Number(params.get("lat"));
   const lon = Number(params.get("lon"));
   const name = (params.get("name") || "").trim().slice(0, 80);
+  const region = (params.get("region") || "").trim().slice(0, 80);
+  const countryName = (params.get("countryName") || "").trim().slice(0, 80);
   const location = name && params.has("lat") && params.has("lon") &&
       Number.isFinite(lat) && Math.abs(lat) <= 90 &&
       Number.isFinite(lon) && Math.abs(lon) <= 180
-    ? { name, country: (params.get("country") || "").trim().slice(0, 8), lat, lon }
+    ? { name, country: (params.get("country") || "").trim().slice(0, 8), lat, lon,
+        ...(region ? { region } : {}), ...(countryName ? { countryName } : {}) }
     : null;
   return {
     location,
@@ -32,6 +35,7 @@ export function buildDeepLink(baseUrl, { location, unit, theme, lang, embed = fa
   if (!location) {
     url.searchParams.delete("lat"); url.searchParams.delete("lon");
     url.searchParams.delete("name"); url.searchParams.delete("country");
+    url.searchParams.delete("region"); url.searchParams.delete("countryName");
   }
   if (location && Number.isFinite(location.lat) && Number.isFinite(location.lon)) {
     url.searchParams.set("lat", location.lat.toFixed(4));
@@ -39,6 +43,10 @@ export function buildDeepLink(baseUrl, { location, unit, theme, lang, embed = fa
     url.searchParams.set("name", location.name || "");
     if (location.country) url.searchParams.set("country", location.country);
     else url.searchParams.delete("country");
+    if (location.region) url.searchParams.set("region", location.region);
+    else url.searchParams.delete("region");
+    if (location.countryName) url.searchParams.set("countryName", location.countryName);
+    else url.searchParams.delete("countryName");
   }
   if (unit) url.searchParams.set("unit", unit);
   if (theme) url.searchParams.set("theme", theme);
