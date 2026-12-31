@@ -13,6 +13,13 @@ export default function LocationSearch({ onSelect, inputRef, lang = "en" }) {
   const [activeIndex, setActiveIndex] = useState(-1);
 
   useEffect(() => {
+    if (activeIndex >= 0 && places[activeIndex]) {
+      document.getElementById(`place-option-${places[activeIndex].id}`)
+        ?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeIndex, places]);
+
+  useEffect(() => {
     setPlaces([]);
     setMessage("");
     setSearching(false);
